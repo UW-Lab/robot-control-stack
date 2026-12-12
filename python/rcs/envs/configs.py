@@ -444,8 +444,9 @@ FR3_REAL_JOINT_KD = [20.0, 20.0, 20.0, 20.0, 7.5, 15.0, 5.0]
 
 # Per-arm MuJoCo parameters fitted to the real duo arms (joint position control at 20 Hz with the
 # gains above, Robotiq 2F-85 + D405 mount in Desk's payload). Effective values from fit-v1
-# (rcs_duo/matching/fit.py, 2026-12-10), not hardware properties. None = not fitted yet: that arm
-# gets the real gains and the target ramp only. joint_bias_torque is specific to the physical arm.
+# (rcs_duo/matching/fit.py; right 2026-12-10, left 2026-12-11), not hardware properties. None = not
+# fitted: that arm gets the real gains and the target ramp only. joint_bias_torque is specific to the
+# physical arm.
 FR3_DUO_MATCHED_PARAMS: dict[str, dict[str, list[float]] | None] = {
     "right": {
         "joint_frictionloss": [0.9551, 0.8374, 0.7619, 0.7104, 0.8587, 0.3672, 0.4477],
@@ -453,7 +454,12 @@ FR3_DUO_MATCHED_PARAMS: dict[str, dict[str, list[float]] | None] = {
         "joint_armature": [0.02617, 0.0, 0.0, 0.05216, 0.00711, 0.03174, 0.01421],
         "joint_bias_torque": [0.1576, -0.3389, -0.4123, 0.6255, -0.2598, 0.1426, -0.0412],
     },
-    "left": None,
+    "left": {
+        "joint_frictionloss": [1.029, 1.1259, 0.9466, 1.4103, 0.6431, 0.4086, 0.3906],
+        "joint_damping": [0.7484, 0.0, 1.2537, 0.0, 0.0755, 0.7179, 0.2016],
+        "joint_armature": [0.0, 0.03097, 0.0, 0.0, 0.03672, 0.03057, 0.01779],
+        "joint_bias_torque": [-0.1698, 0.3724, 0.1778, 0.3633, -0.1825, 0.2931, 0.0322],
+    },
 }
 
 

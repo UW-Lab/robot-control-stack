@@ -14,7 +14,7 @@ from rcs.envs.configs import (
     EmptyWorldFR3DuoMatched,
 )
 
-DATA = Path(__file__).parent / "data" / "fr3_duo_right_matching.npz"
+DATA_DIR = Path(__file__).parent / "data"
 GRIPPER_OPEN = np.array([1.0], dtype=np.float32)
 
 
@@ -101,6 +101,7 @@ class TestMatchedParameters:
     def test_written_into_model(self, matched):
         robot, sim, acts, dofs = handles(matched, "right")
         p = FR3_DUO_MATCHED_PARAMS["right"]
+        assert FR3_DUO_MATCHED_PARAMS["left"] is not None
         m = sim.model
         np.testing.assert_allclose(m.dof_frictionloss[dofs], p["joint_frictionloss"])
         np.testing.assert_allclose(m.dof_damping[dofs], p["joint_damping"])
@@ -131,11 +132,12 @@ def replay(env, arm, q_start, q_target):
     return np.array(q)
 
 
+@pytest.mark.parametrize("arm", ["right", "left"])
 @pytest.mark.parametrize(("name", "joint", "max_rmse_mrad"), [("step_j2_a0.2", 2, 2.0), ("chirp_j4", 4, 2.0)])
-def test_matched_tracks_real_fr3(matched, name, joint, max_rmse_mrad):
-    """Open-loop replay of recorded real right-arm runs (20 Hz joint targets). Fitted values give
-    ~1.1 mrad RMSE; the unmatched default sim gives ~20 mrad."""
-    d = np.load(DATA)
-    q = replay(matched, "right", d[f"{name}/q_start"], d[f"{name}/q_target"])
+def test_matched_tracks_real_fr3(matched, arm, name, joint, max_rmse_mrad):
+    """Open-loop replay of recorded real runs of each duo arm (20 Hz joint targets). Fitted values
+    give ~1-1.5 mrad RMSE; the unmatched default sim gives ~20 mrad."""
+    d = np.load(DATA_DIR / f"fr3_duo_{arm}_matching.npz")
+    q = replay(matched, arm, d[f"{name}/q_start"], d[f"{name}/q_target"])
     rmse = np.sqrt(np.mean((q[:, joint - 1] - d[f"{name}/q_real"][:, joint - 1]) ** 2)) * 1e3
     assert rmse < max_rmse_mrad
