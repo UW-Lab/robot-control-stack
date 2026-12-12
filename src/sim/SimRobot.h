@@ -33,6 +33,22 @@ struct SimRobotConfig : common::RobotConfig {
   };
   std::optional<std::vector<double>> kp;
   std::optional<std::vector<double>> kv;
+  /* Joint target interpolation in seconds of simulation time. 0 (default)
+   * jumps the actuator setpoint to every new joint target. > 0 ramps the
+   * setpoint linearly from the previous target to the new one over this time,
+   * updated every physics step, like the real FR3's
+   * LinearJointPositionTrajInterpolator (rcs_fr3). < 0 uses
+   * 1 / SimConfig::frequency, i.e. one control period in async mode. */
+  double joint_interpolation_time = 0.0;
+  /* Per-joint dof parameters written into the model; None keeps the MuJoCo
+   * XML values. */
+  std::optional<std::vector<double>> joint_frictionloss;
+  std::optional<std::vector<double>> joint_damping;
+  std::optional<std::vector<double>> joint_armature;
+  /* Per-joint constant torque in Nm added by the position actuators (their
+   * affine bias term), e.g. the gravity-model or torque-sensor offset of a
+   * real arm. None keeps the MuJoCo XML value. */
+  std::optional<std::vector<double>> joint_bias_torque;
   std::string base = "base";
 
   void add_prefix(const std::string& id) {
@@ -58,6 +74,15 @@ struct SimRobotState : common::RobotState {
   bool collision = false;
   bool is_moving = false;
   bool is_arrived = false;
+};
+
+/* Linear ramp of the actuator setpoints between two joint targets */
+struct JointInterpolation {
+  bool active = false;
+  common::VectorXd start;
+  common::VectorXd goal;
+  double start_time = 0;
+  double duration = 0;
 };
 
 class SimRobot : public common::Robot {
@@ -87,6 +112,10 @@ class SimRobot : public common::Robot {
   SimRobotState state;
   std::shared_ptr<Sim> sim;
   std::shared_ptr<common::Kinematics> m_ik;
+  JointInterpolation interpolation;
+  void interpolation_callback();
+  void stop_interpolation(const common::VectorXd& q);
+  void set_ctrl(const common::VectorXd& q);
   struct {
     std::set<size_t> cgeom;
     int attachment_site;

@@ -241,6 +241,11 @@ class SimRobotConfig(rcs._core.common.RobotConfig[M]):
         base: str = "base",
         dof: int = 7,
         joint_limits: numpy.ndarray[tuple[typing.Literal[2], M], numpy.dtype[numpy.float64]] = ...,
+        joint_interpolation_time: float = 0.0,
+        joint_frictionloss: list[float] | None = None,
+        joint_damping: list[float] | None = None,
+        joint_armature: list[float] | None = None,
+        joint_bias_torque: list[float] | None = None,
     ) -> None: ...
     def add_prefix(self, id: str) -> None: ...
     @property
@@ -259,6 +264,41 @@ class SimRobotConfig(rcs._core.common.RobotConfig[M]):
 
     @kv.setter
     def kv(self, arg0: list[float] | None) -> None: ...
+    @property
+    def joint_interpolation_time(self) -> float:
+        """
+        Seconds over which the actuator setpoint ramps linearly to a new joint target; 0 jumps, < 0 uses 1 / SimConfig.frequency
+        """
+    @joint_interpolation_time.setter
+    def joint_interpolation_time(self, arg0: float) -> None: ...
+    @property
+    def joint_frictionloss(self) -> list[float] | None:
+        """
+        Per-joint dof frictionloss [Nm]; None uses the MuJoCo XML values
+        """
+    @joint_frictionloss.setter
+    def joint_frictionloss(self, arg0: list[float] | None) -> None: ...
+    @property
+    def joint_damping(self) -> list[float] | None:
+        """
+        Per-joint dof damping [Nm s/rad]; None uses the MuJoCo XML values
+        """
+    @joint_damping.setter
+    def joint_damping(self, arg0: list[float] | None) -> None: ...
+    @property
+    def joint_armature(self) -> list[float] | None:
+        """
+        Per-joint dof armature [kg m^2]; None uses the MuJoCo XML values
+        """
+    @joint_armature.setter
+    def joint_armature(self, arg0: list[float] | None) -> None: ...
+    @property
+    def joint_bias_torque(self) -> list[float] | None:
+        """
+        Per-joint constant actuator torque [Nm]; None uses the MuJoCo XML values
+        """
+    @joint_bias_torque.setter
+    def joint_bias_torque(self, arg0: list[float] | None) -> None: ...
 
 class SimRobotState(rcs._core.common.RobotState):
     def __init__(self) -> None: ...

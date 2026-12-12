@@ -437,6 +437,51 @@ class EmptyWorldFR3Duo(SimEnvCreator):
         )
 
 
+# Joint impedance gains of the real FR3 controller (rcs_fr3 FR3Config defaults, used by its
+# joint_controller as tau = Kp (q_d - q) - Kd dq + coriolis; libfranka adds gravity).
+FR3_REAL_JOINT_KP = [100.0, 100.0, 100.0, 100.0, 75.0, 150.0, 50.0]
+FR3_REAL_JOINT_KD = [20.0, 20.0, 20.0, 20.0, 7.5, 15.0, 5.0]
+
+# Per-arm MuJoCo parameters fitted to the real duo arms (joint position control at 20 Hz with the
+# gains above, Robotiq 2F-85 + D405 mount in Desk's payload). Effective values from fit-v1
+# (rcs_duo/matching/fit.py, 2026-12-10), not hardware properties. None = not fitted yet: that arm
+# gets the real gains and the target ramp only. joint_bias_torque is specific to the physical arm.
+FR3_DUO_MATCHED_PARAMS: dict[str, dict[str, list[float]] | None] = {
+    "right": {
+        "joint_frictionloss": [0.9551, 0.8374, 0.7619, 0.7104, 0.8587, 0.3672, 0.4477],
+        "joint_damping": [1.2005, 1.3632, 0.4816, 0.9478, 0.0007, 0.6125, 0.2551],
+        "joint_armature": [0.02617, 0.0, 0.0, 0.05216, 0.00711, 0.03174, 0.01421],
+        "joint_bias_torque": [0.1576, -0.3389, -0.4123, 0.6255, -0.2598, 0.1426, -0.0412],
+    },
+    "left": None,
+}
+
+
+class EmptyWorldFR3DuoMatched(EmptyWorldFR3Duo):
+    """EmptyWorldFR3Duo with the joint-space behaviour matched to the real duo arms under RCS's
+    joint impedance controller (async, 20 Hz): the real Kp/Kd as actuator gains, the real
+    controller's linear target ramp over one control period, and the fitted per-arm dof parameters
+    of FR3_DUO_MATCHED_PARAMS. Only valid for ControlMode.JOINTS at the matched frequency; the
+    Cartesian controller of the real arm is a different controller and is not matched."""
+
+    FREQUENCY = 20
+
+    def config(self) -> SimEnvCreatorConfig:
+        cfg = super().config()
+        cfg.sim_cfg = SimConfig(async_control=True, realtime=True, frequency=self.FREQUENCY)
+        cfg.control_mode = ControlMode.JOINTS
+        cfg.add_gravcomp = True
+        for arm, rcfg in cfg.robot_cfgs.items():
+            rcfg.kp = list(FR3_REAL_JOINT_KP)
+            rcfg.kv = list(FR3_REAL_JOINT_KD)
+            rcfg.joint_interpolation_time = -1.0  # one control period: 1 / sim_cfg.frequency
+            params = FR3_DUO_MATCHED_PARAMS.get(arm)
+            if params is not None:
+                for k, v in params.items():
+                    setattr(rcfg, k, list(v))
+        return cfg
+
+
 class EmptyWorldUR5e(EmptyWorldFR3):
 
     def config(self) -> SimEnvCreatorConfig:
@@ -830,6 +875,7 @@ class EmptyWorldRizon4SDuo(SimEnvCreator):
 
 gym.register(id="rcs/fr3", entry_point=EmptyWorldFR3())
 gym.register(id="rcs/duo", entry_point=EmptyWorldFR3Duo())
+gym.register(id="rcs/duo-matched", entry_point=EmptyWorldFR3DuoMatched())
 gym.register(id="rcs/droid", entry_point=EmptyWorldDroid())
 gym.register(id="rcs/ur5e", entry_point=EmptyWorldUR5e())
 gym.register(id="rcs/xarm7", entry_point=EmptyWorldXArm7())

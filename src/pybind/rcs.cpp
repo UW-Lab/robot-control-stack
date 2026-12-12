@@ -601,7 +601,12 @@ Args:
                       std::optional<std::vector<double>> kv, std::string base,
                       size_t dof,
                       const Eigen::Matrix<double, 2, Eigen::Dynamic,
-                                          Eigen::ColMajor>& joint_limits) {
+                                          Eigen::ColMajor>& joint_limits,
+                      double joint_interpolation_time,
+                      std::optional<std::vector<double>> joint_frictionloss,
+                      std::optional<std::vector<double>> joint_damping,
+                      std::optional<std::vector<double>> joint_armature,
+                      std::optional<std::vector<double>> joint_bias_torque) {
             rcs::sim::SimRobotConfig config;
             config.robot_type = robot_type;
             config.robot_platform = rcs::common::RobotPlatform::SIMULATION;
@@ -620,6 +625,11 @@ Args:
             config.dof = dof;
             config.joint_limits = joint_limits;
             config.q_home = q_home;
+            config.joint_interpolation_time = joint_interpolation_time;
+            config.joint_frictionloss = joint_frictionloss;
+            config.joint_damping = joint_damping;
+            config.joint_armature = joint_armature;
+            config.joint_bias_torque = joint_bias_torque;
             return config;
           }),
           py::arg("robot_type") = default_simrobot_cfg.robot_type,
@@ -640,7 +650,13 @@ Args:
           py::arg("kp") = std::nullopt, py::arg("kv") = std::nullopt,
           py::arg("base") = default_simrobot_cfg.base,
           py::arg("dof") = default_simrobot_cfg.dof,
-          py::arg("joint_limits") = default_simrobot_cfg.joint_limits)
+          py::arg("joint_limits") = default_simrobot_cfg.joint_limits,
+          py::arg("joint_interpolation_time") =
+              default_simrobot_cfg.joint_interpolation_time,
+          py::arg("joint_frictionloss") = std::nullopt,
+          py::arg("joint_damping") = std::nullopt,
+          py::arg("joint_armature") = std::nullopt,
+          py::arg("joint_bias_torque") = std::nullopt)
 
       .def_readwrite("joint_rotational_tolerance",
                      &rcs::sim::SimRobotConfig::joint_rotational_tolerance)
@@ -658,6 +674,24 @@ Args:
       .def_readwrite(
           "kv", &rcs::sim::SimRobotConfig::kv,
           "Per-joint velocity gains; None uses the MuJoCo XML values")
+      .def_readwrite(
+          "joint_interpolation_time",
+          &rcs::sim::SimRobotConfig::joint_interpolation_time,
+          "Seconds over which the actuator setpoint ramps linearly to a new "
+          "joint target; 0 jumps, < 0 uses 1 / SimConfig.frequency")
+      .def_readwrite(
+          "joint_frictionloss", &rcs::sim::SimRobotConfig::joint_frictionloss,
+          "Per-joint dof frictionloss [Nm]; None uses the MuJoCo XML values")
+      .def_readwrite(
+          "joint_damping", &rcs::sim::SimRobotConfig::joint_damping,
+          "Per-joint dof damping [Nm s/rad]; None uses the MuJoCo XML values")
+      .def_readwrite(
+          "joint_armature", &rcs::sim::SimRobotConfig::joint_armature,
+          "Per-joint dof armature [kg m^2]; None uses the MuJoCo XML values")
+      .def_readwrite(
+          "joint_bias_torque", &rcs::sim::SimRobotConfig::joint_bias_torque,
+          "Per-joint constant actuator torque [Nm]; None uses the MuJoCo XML "
+          "values")
       .def_readwrite("base", &rcs::sim::SimRobotConfig::base)
       .def_readwrite("dof", &rcs::sim::SimRobotConfig::dof)
       .def_readwrite("joint_limits", &rcs::sim::SimRobotConfig::joint_limits)

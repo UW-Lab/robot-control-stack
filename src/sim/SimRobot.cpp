@@ -40,6 +40,10 @@ SimRobot::SimRobot(std::shared_ptr<Sim> sim,
   }
   this->sim->register_any_cb(std::bind(&SimRobot::collision_callback, this),
                              this->cfg.seconds_between_callbacks);
+  // every physics step; does nothing unless a ramp is in progress. On reset
+  // (or the simulation time going backwards) the ramp is dropped.
+  this->sim->register_cb(std::bind(&SimRobot::interpolation_callback, this), 0,
+                         [this]() { this->interpolation.active = false; });
   this->m_reset();
 }
 
@@ -118,7 +122,56 @@ bool SimRobot::set_config(const SimRobotConfig& cfg) {
       this->sim->m->actuator_biasprm[act * mjNBIAS + 2] = -(*cfg.kv)[i];
     }
   }
+  size_t n = std::size(this->ids.joints);
+  auto check_size = [n](const std::optional<std::vector<double>>& v,
+                        const std::string& name) {
+    if (v.has_value() && v->size() != n)
+      throw std::runtime_error(name + " size must match number of joints");
+  };
+  check_size(cfg.joint_frictionloss, "joint_frictionloss");
+  check_size(cfg.joint_damping, "joint_damping");
+  check_size(cfg.joint_armature, "joint_armature");
+  check_size(cfg.joint_bias_torque, "joint_bias_torque");
+  for (size_t i = 0; i < n; ++i) {
+    int dof = this->sim->m->jnt_dofadr[this->ids.joints[i]];
+    if (cfg.joint_frictionloss.has_value())
+      this->sim->m->dof_frictionloss[dof] = (*cfg.joint_frictionloss)[i];
+    if (cfg.joint_damping.has_value())
+      this->sim->m->dof_damping[dof] = (*cfg.joint_damping)[i];
+    if (cfg.joint_armature.has_value())
+      this->sim->m->dof_armature[dof] = (*cfg.joint_armature)[i];
+  }
+  if (cfg.joint_bias_torque.has_value()) {
+    for (size_t i = 0; i < std::size(this->ids.actuators); ++i) {
+      int act = this->ids.actuators[i];
+      if (this->sim->m->actuator_biastype[act] != mjBIAS_AFFINE)
+        throw std::runtime_error(
+            "joint_bias_torque requires a position actuator");
+      this->sim->m->actuator_biasprm[act * mjNBIAS + 0] =
+          (*cfg.joint_bias_torque)[i];
+    }
+  }
   return true;
+}
+
+void SimRobot::set_ctrl(const common::VectorXd& q) {
+  for (size_t i = 0; i < std::size(this->ids.actuators); ++i) {
+    this->sim->d->ctrl[this->ids.actuators[i]] = q[i];
+  }
+}
+
+void SimRobot::stop_interpolation(const common::VectorXd& q) {
+  this->interpolation.active = false;
+  this->interpolation.goal = q;
+}
+
+void SimRobot::interpolation_callback() {
+  auto& ip = this->interpolation;
+  if (!ip.active) return;
+  double frac = std::clamp((this->sim->d->time - ip.start_time) / ip.duration,
+                           0.0, 1.0);
+  this->set_ctrl(ip.start + frac * (ip.goal - ip.start));
+  if (frac >= 1.0) ip.active = false;
 }
 
 SimRobotConfig* SimRobot::get_config() {
@@ -151,9 +204,22 @@ void SimRobot::set_joint_position(const common::VectorXd& q) {
   this->state.previous_angles = this->get_joint_position();
   this->state.is_moving = true;
   this->state.is_arrived = false;
-  for (size_t i = 0; i < std::size(this->ids.actuators); ++i) {
-    this->sim->d->ctrl[this->ids.actuators[i]] = q[i];
+  double duration = this->cfg.joint_interpolation_time;
+  if (duration < 0) duration = 1.0 / this->sim->get_config().frequency;
+  auto& ip = this->interpolation;
+  if (duration <= 0) {
+    this->stop_interpolation(q);
+    this->set_ctrl(q);
+    return;
   }
+  // like the real interpolator: ramp from the previous target (not from the
+  // current setpoint), or from the current position if there is none
+  ip.start = ip.goal.size() == q.size() ? ip.goal : this->get_joint_position();
+  ip.goal = q;
+  ip.start_time = this->sim->d->time;
+  ip.duration = duration;
+  ip.active = true;
+  this->set_ctrl(ip.start);
 }
 
 common::VectorXd SimRobot::get_joint_position() {
@@ -223,6 +289,7 @@ bool SimRobot::convergence_callback() {
 
 void SimRobot::m_reset() {
   this->state = SimRobotState();
+  this->interpolation = JointInterpolation();
   // if has qhome
   if (this->cfg.q_home.has_value()) {
     this->set_joints_hard(this->cfg.q_home.value());
@@ -243,6 +310,7 @@ void SimRobot::set_joints_hard(const common::VectorXd& q) {
     this->sim->d->qpos[jnt_qposadr] = q[i];
     this->sim->d->ctrl[this->ids.actuators[i]] = q[i];
   }
+  this->stop_interpolation(q);
 }
 
 common::Pose SimRobot::get_base_pose_in_world_coordinates() {
