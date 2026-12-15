@@ -29,6 +29,15 @@ SimRobot::SimRobot(std::shared_ptr<Sim> sim,
                    bool register_convergence_callback)
     : sim{sim}, cfg{cfg}, state{}, m_ik(ik) {
   this->init_ids();
+  // the MuJoCo XML actuators, restored by every set_config
+  for (int act : this->ids.actuators) {
+    auto& a = this->actuator_defaults;
+    const mjtNum* gain = this->sim->m->actuator_gainprm + act * mjNGAIN;
+    const mjtNum* bias = this->sim->m->actuator_biasprm + act * mjNBIAS;
+    a.gainprm.insert(a.gainprm.end(), gain, gain + mjNGAIN);
+    a.biasprm.insert(a.biasprm.end(), bias, bias + mjNBIAS);
+    a.ctrllimited.push_back(this->sim->m->actuator_ctrllimited[act]);
+  }
   this->set_config(cfg);
   if (register_convergence_callback) {
     this->sim->register_cb(std::bind(&SimRobot::is_arrived_callback, this),
@@ -40,10 +49,16 @@ SimRobot::SimRobot(std::shared_ptr<Sim> sim,
   }
   this->sim->register_any_cb(std::bind(&SimRobot::collision_callback, this),
                              this->cfg.seconds_between_callbacks);
-  // every physics step; does nothing unless a ramp is in progress. On reset
-  // (or the simulation time going backwards) the ramp is dropped.
+  // every physics step: advances a ramp in progress and, with torque-level
+  // control, computes the torque for the next step. On reset (or the
+  // simulation time going backwards) the ramp is dropped.
   this->sim->register_cb(std::bind(&SimRobot::interpolation_callback, this), 0,
-                         [this]() { this->interpolation.active = false; });
+                         [this]() {
+                           this->interpolation.active = false;
+                           if (this->cfg.joint_torque_control)
+                             this->reset_torque_control(
+                                 this->m_get_joint_position());
+                         });
   this->m_reset();
 }
 
@@ -106,6 +121,16 @@ void SimRobot::init_ids() {
 bool SimRobot::set_config(const SimRobotConfig& cfg) {
   this->cfg = cfg;
   this->state.inverse_tcp_offset = cfg.tcp_offset.inverse();
+  // start from the MuJoCo XML actuators, so that set_config can be repeated
+  for (size_t i = 0; i < std::size(this->ids.actuators); ++i) {
+    int act = this->ids.actuators[i];
+    const auto& a = this->actuator_defaults;
+    std::copy_n(a.gainprm.begin() + i * mjNGAIN, mjNGAIN,
+                this->sim->m->actuator_gainprm + act * mjNGAIN);
+    std::copy_n(a.biasprm.begin() + i * mjNBIAS, mjNBIAS,
+                this->sim->m->actuator_biasprm + act * mjNBIAS);
+    this->sim->m->actuator_ctrllimited[act] = a.ctrllimited[i];
+  }
   if (cfg.kp.has_value() != cfg.kv.has_value())
     throw std::runtime_error("kp and kv must both be set or unset");
   if (cfg.kp.has_value()) {
@@ -141,7 +166,19 @@ bool SimRobot::set_config(const SimRobotConfig& cfg) {
     if (cfg.joint_armature.has_value())
       this->sim->m->dof_armature[dof] = (*cfg.joint_armature)[i];
   }
-  if (cfg.joint_bias_torque.has_value()) {
+  check_size(cfg.joint_torque_limit, "joint_torque_limit");
+  if (cfg.joint_torque_control) {
+    if (!cfg.kp.has_value())
+      throw std::runtime_error("joint_torque_control requires kp/kv");
+    // pure torque motors: force = ctrl
+    for (int act : this->ids.actuators) {
+      this->sim->m->actuator_gainprm[act * mjNGAIN + 0] = 1.0;
+      for (int k = 0; k < 3; ++k)
+        this->sim->m->actuator_biasprm[act * mjNBIAS + k] = 0.0;
+      this->sim->m->actuator_ctrllimited[act] = 0;
+    }
+    this->reset_torque_control(this->m_get_joint_position());
+  } else if (cfg.joint_bias_torque.has_value()) {
     for (size_t i = 0; i < std::size(this->ids.actuators); ++i) {
       int act = this->ids.actuators[i];
       if (this->sim->m->actuator_biastype[act] != mjBIAS_AFFINE)
@@ -155,8 +192,49 @@ bool SimRobot::set_config(const SimRobotConfig& cfg) {
 }
 
 void SimRobot::set_ctrl(const common::VectorXd& q) {
+  if (this->cfg.joint_torque_control) {
+    // the setpoint of the torque controller; the torque for the next physics
+    // step is recomputed from it (idempotent: limits count from tau_last)
+    this->torque_ctrl.q_d = q;
+    this->compute_torque();
+    return;
+  }
   for (size_t i = 0; i < std::size(this->ids.actuators); ++i) {
     this->sim->d->ctrl[this->ids.actuators[i]] = q[i];
+  }
+}
+
+void SimRobot::reset_torque_control(const common::VectorXd& q) {
+  size_t n = std::size(this->ids.actuators);
+  this->torque_ctrl.q_d = q;
+  this->torque_ctrl.tau_last = common::VectorXd::Zero(n);
+  this->torque_ctrl.tau_next = common::VectorXd::Zero(n);
+  for (int act : this->ids.actuators) this->sim->d->ctrl[act] = 0.0;
+  this->compute_torque();
+}
+
+void SimRobot::compute_torque() {
+  auto& tc = this->torque_ctrl;
+  const auto& kp = *this->cfg.kp;
+  const auto& kv = *this->cfg.kv;
+  double max_step = this->cfg.joint_torque_rate * this->sim->m->opt.timestep;
+  for (size_t i = 0; i < std::size(this->ids.actuators); ++i) {
+    int jnt = this->ids.joints[i];
+    double q = this->sim->d->qpos[this->sim->m->jnt_qposadr[jnt]];
+    double dq = this->sim->d->qvel[this->sim->m->jnt_dofadr[jnt]];
+    double tau = kp[i] * (tc.q_d[i] - q) - kv[i] * dq;
+    if (this->cfg.joint_torque_rate > 0)
+      tau = tc.tau_last[i] +
+            std::clamp(tau - tc.tau_last[i], -max_step, max_step);
+    if (this->cfg.joint_torque_limit.has_value()) {
+      double lim = (*this->cfg.joint_torque_limit)[i];
+      tau = std::clamp(tau, -lim, lim);
+    }
+    tc.tau_next[i] = tau;
+    double bias = this->cfg.joint_bias_torque.has_value()
+                      ? (*this->cfg.joint_bias_torque)[i]
+                      : 0.0;
+    this->sim->d->ctrl[this->ids.actuators[i]] = tau + bias;
   }
 }
 
@@ -166,12 +244,21 @@ void SimRobot::stop_interpolation(const common::VectorXd& q) {
 }
 
 void SimRobot::interpolation_callback() {
+  // called after every physics step: the torque computed for it was applied
+  if (this->cfg.joint_torque_control)
+    this->torque_ctrl.tau_last = this->torque_ctrl.tau_next;
   auto& ip = this->interpolation;
-  if (!ip.active) return;
-  double frac = std::clamp((this->sim->d->time - ip.start_time) / ip.duration,
-                           0.0, 1.0);
-  this->set_ctrl(ip.start + frac * (ip.goal - ip.start));
-  if (frac >= 1.0) ip.active = false;
+  if (ip.active) {
+    double elapsed = this->sim->d->time - ip.start_time;
+    double period = this->cfg.joint_interpolation_period;
+    if (period > 0)  // setpoint updates on a fixed grid, e.g. 500 Hz
+      elapsed = std::floor(elapsed / period + 1e-6) * period;
+    double frac = std::clamp(elapsed / ip.duration, 0.0, 1.0);
+    if (frac >= 1.0) ip.active = false;
+    this->set_ctrl(ip.start + frac * (ip.goal - ip.start));
+  } else if (this->cfg.joint_torque_control) {
+    this->compute_torque();
+  }
 }
 
 SimRobotConfig* SimRobot::get_config() {
@@ -311,6 +398,7 @@ void SimRobot::set_joints_hard(const common::VectorXd& q) {
     this->sim->d->ctrl[this->ids.actuators[i]] = q[i];
   }
   this->stop_interpolation(q);
+  if (this->cfg.joint_torque_control) this->reset_torque_control(q);
 }
 
 common::Pose SimRobot::get_base_pose_in_world_coordinates() {

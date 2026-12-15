@@ -49,6 +49,20 @@ struct SimRobotConfig : common::RobotConfig {
    * affine bias term), e.g. the gravity-model or torque-sensor offset of a
    * real arm. None keeps the MuJoCo XML value. */
   std::optional<std::vector<double>> joint_bias_torque;
+  /* Setpoint update period of the joint target ramp in seconds; 0 (default)
+   * updates it every physics step. The real FR3 interpolator updates it at
+   * 500 Hz (0.002). */
+  double joint_interpolation_period = 0.0;
+  /* Torque-level joint control, like the real FR3 joint impedance controller
+   * (rcs_fr3 Franka::joint_controller) instead of MuJoCo position actuators:
+   * every physics step tau = kp (q_d - q) - kv dq, rate-limited against the
+   * torque of the previous step (joint_torque_rate, Nm/s, like
+   * franka::limitRate; <= 0: no limit) and clamped to joint_torque_limit (Nm).
+   * The arm's actuators become torque motors (gain 1, no bias, no ctrl
+   * limits). Requires kp/kv; joint_bias_torque is added after the limits. */
+  bool joint_torque_control = false;
+  double joint_torque_rate = 0.0;
+  std::optional<std::vector<double>> joint_torque_limit;
   std::string base = "base";
 
   void add_prefix(const std::string& id) {
@@ -74,6 +88,13 @@ struct SimRobotState : common::RobotState {
   bool collision = false;
   bool is_moving = false;
   bool is_arrived = false;
+};
+
+/* Torque-level joint controller state */
+struct JointTorqueControl {
+  common::VectorXd q_d;        // current setpoint
+  common::VectorXd tau_last;   // torque applied in the last physics step
+  common::VectorXd tau_next;   // torque for the next physics step
 };
 
 /* Linear ramp of the actuator setpoints between two joint targets */
@@ -113,7 +134,14 @@ class SimRobot : public common::Robot {
   std::shared_ptr<Sim> sim;
   std::shared_ptr<common::Kinematics> m_ik;
   JointInterpolation interpolation;
+  JointTorqueControl torque_ctrl;
+  struct ActuatorDefaults {
+    std::vector<double> gainprm, biasprm;
+    std::vector<int> ctrllimited;
+  } actuator_defaults;
   void interpolation_callback();
+  void compute_torque();
+  void reset_torque_control(const common::VectorXd& q);
   void stop_interpolation(const common::VectorXd& q);
   void set_ctrl(const common::VectorXd& q);
   struct {

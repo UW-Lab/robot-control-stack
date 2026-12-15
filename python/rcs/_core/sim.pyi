@@ -246,6 +246,10 @@ class SimRobotConfig(rcs._core.common.RobotConfig[M]):
         joint_damping: list[float] | None = None,
         joint_armature: list[float] | None = None,
         joint_bias_torque: list[float] | None = None,
+        joint_interpolation_period: float = 0.0,
+        joint_torque_control: bool = False,
+        joint_torque_rate: float = 0.0,
+        joint_torque_limit: list[float] | None = None,
     ) -> None: ...
     def add_prefix(self, id: str) -> None: ...
     @property
@@ -299,6 +303,34 @@ class SimRobotConfig(rcs._core.common.RobotConfig[M]):
         """
     @joint_bias_torque.setter
     def joint_bias_torque(self, arg0: list[float] | None) -> None: ...
+    @property
+    def joint_interpolation_period(self) -> float:
+        """
+        Setpoint update period of the joint target ramp [s]; 0 updates every physics step (the real FR3: 0.002)
+        """
+    @joint_interpolation_period.setter
+    def joint_interpolation_period(self, arg0: float) -> None: ...
+    @property
+    def joint_torque_control(self) -> bool:
+        """
+        Run the joint PD (kp/kv) as a torque-level controller every physics step, like the real FR3, instead of MuJoCo position actuators
+        """
+    @joint_torque_control.setter
+    def joint_torque_control(self, arg0: bool) -> None: ...
+    @property
+    def joint_torque_rate(self) -> float:
+        """
+        Torque rate limit of joint_torque_control [Nm/s]; <= 0: none
+        """
+    @joint_torque_rate.setter
+    def joint_torque_rate(self, arg0: float) -> None: ...
+    @property
+    def joint_torque_limit(self) -> list[float] | None:
+        """
+        Per-joint torque clamp of joint_torque_control [Nm]; None: none
+        """
+    @joint_torque_limit.setter
+    def joint_torque_limit(self, arg0: list[float] | None) -> None: ...
 
 class SimRobotState(rcs._core.common.RobotState):
     def __init__(self) -> None: ...

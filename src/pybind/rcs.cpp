@@ -606,7 +606,10 @@ Args:
                       std::optional<std::vector<double>> joint_frictionloss,
                       std::optional<std::vector<double>> joint_damping,
                       std::optional<std::vector<double>> joint_armature,
-                      std::optional<std::vector<double>> joint_bias_torque) {
+                      std::optional<std::vector<double>> joint_bias_torque,
+                      double joint_interpolation_period,
+                      bool joint_torque_control, double joint_torque_rate,
+                      std::optional<std::vector<double>> joint_torque_limit) {
             rcs::sim::SimRobotConfig config;
             config.robot_type = robot_type;
             config.robot_platform = rcs::common::RobotPlatform::SIMULATION;
@@ -630,6 +633,10 @@ Args:
             config.joint_damping = joint_damping;
             config.joint_armature = joint_armature;
             config.joint_bias_torque = joint_bias_torque;
+            config.joint_interpolation_period = joint_interpolation_period;
+            config.joint_torque_control = joint_torque_control;
+            config.joint_torque_rate = joint_torque_rate;
+            config.joint_torque_limit = joint_torque_limit;
             return config;
           }),
           py::arg("robot_type") = default_simrobot_cfg.robot_type,
@@ -656,7 +663,13 @@ Args:
           py::arg("joint_frictionloss") = std::nullopt,
           py::arg("joint_damping") = std::nullopt,
           py::arg("joint_armature") = std::nullopt,
-          py::arg("joint_bias_torque") = std::nullopt)
+          py::arg("joint_bias_torque") = std::nullopt,
+          py::arg("joint_interpolation_period") =
+              default_simrobot_cfg.joint_interpolation_period,
+          py::arg("joint_torque_control") =
+              default_simrobot_cfg.joint_torque_control,
+          py::arg("joint_torque_rate") = default_simrobot_cfg.joint_torque_rate,
+          py::arg("joint_torque_limit") = std::nullopt)
 
       .def_readwrite("joint_rotational_tolerance",
                      &rcs::sim::SimRobotConfig::joint_rotational_tolerance)
@@ -692,6 +705,22 @@ Args:
           "joint_bias_torque", &rcs::sim::SimRobotConfig::joint_bias_torque,
           "Per-joint constant actuator torque [Nm]; None uses the MuJoCo XML "
           "values")
+      .def_readwrite(
+          "joint_interpolation_period",
+          &rcs::sim::SimRobotConfig::joint_interpolation_period,
+          "Setpoint update period of the joint target ramp [s]; 0 updates "
+          "every physics step (the real FR3: 0.002)")
+      .def_readwrite(
+          "joint_torque_control",
+          &rcs::sim::SimRobotConfig::joint_torque_control,
+          "Run the joint PD (kp/kv) as a torque-level controller every physics "
+          "step, like the real FR3, instead of MuJoCo position actuators")
+      .def_readwrite(
+          "joint_torque_rate", &rcs::sim::SimRobotConfig::joint_torque_rate,
+          "Torque rate limit of joint_torque_control [Nm/s]; <= 0: none")
+      .def_readwrite(
+          "joint_torque_limit", &rcs::sim::SimRobotConfig::joint_torque_limit,
+          "Per-joint torque clamp of joint_torque_control [Nm]; None: none")
       .def_readwrite("base", &rcs::sim::SimRobotConfig::base)
       .def_readwrite("dof", &rcs::sim::SimRobotConfig::dof)
       .def_readwrite("joint_limits", &rcs::sim::SimRobotConfig::joint_limits)

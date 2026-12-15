@@ -441,6 +441,12 @@ class EmptyWorldFR3Duo(SimEnvCreator):
 # joint_controller as tau = Kp (q_d - q) - Kd dq + coriolis; libfranka adds gravity).
 FR3_REAL_JOINT_KP = [100.0, 100.0, 100.0, 100.0, 75.0, 150.0, 50.0]
 FR3_REAL_JOINT_KD = [20.0, 20.0, 20.0, 20.0, 7.5, 15.0, 5.0]
+# rcs_fr3 FR3Config torque_limit (TorqueSafetyGuardFn) of the joint controller
+FR3_REAL_TORQUE_LIMIT = [87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0]
+# Effective torque rate of the real duo arms' joint controller [Nm/s]: libfranka's limitRate allows
+# 1000 Nm/s, but the torque command of the real arms rises at most ~300 Nm/s (fitted on 0.5 rad joint
+# steps of both arms, rcs_duo/matching fit.py lag, 2026-12-14). Only matters for large fast moves.
+FR3_DUO_TORQUE_RATE = 300.0
 
 # Per-arm MuJoCo parameters fitted to the real duo arms (joint position control at 20 Hz with the
 # gains above, Robotiq 2F-85 + D405 mount in Desk's payload). Effective values from fit-v1
@@ -468,9 +474,19 @@ class EmptyWorldFR3DuoMatched(EmptyWorldFR3Duo):
     joint impedance controller (async, 20 Hz): the real Kp/Kd as actuator gains, the real
     controller's linear target ramp over one control period, and the fitted per-arm dof parameters
     of FR3_DUO_MATCHED_PARAMS. Only valid for ControlMode.JOINTS at the matched frequency; the
-    Cartesian controller of the real arm is a different controller and is not matched."""
+    Cartesian controller of the real arm is a different controller and is not matched.
+
+    The PD runs as a torque-level controller every 1 ms physics step, like the real one: on the
+    target ramp updated at 500 Hz, rate-limited to FR3_DUO_TORQUE_RATE and clamped to
+    FR3_REAL_TORQUE_LIMIT."""
 
     FREQUENCY = 20
+    TIMESTEP = 0.001  # [s], the real controller's 1 kHz
+
+    def create_model(self, cfg: SimEnvCreatorConfig):
+        composer = super().create_model(cfg)
+        composer.spec.option.timestep = self.TIMESTEP
+        return composer
 
     def config(self) -> SimEnvCreatorConfig:
         cfg = super().config()
@@ -481,6 +497,10 @@ class EmptyWorldFR3DuoMatched(EmptyWorldFR3Duo):
             rcfg.kp = list(FR3_REAL_JOINT_KP)
             rcfg.kv = list(FR3_REAL_JOINT_KD)
             rcfg.joint_interpolation_time = -1.0  # one control period: 1 / sim_cfg.frequency
+            rcfg.joint_interpolation_period = 0.002  # the real interpolator's 500 Hz
+            rcfg.joint_torque_control = True
+            rcfg.joint_torque_rate = FR3_DUO_TORQUE_RATE
+            rcfg.joint_torque_limit = list(FR3_REAL_TORQUE_LIMIT)
             params = FR3_DUO_MATCHED_PARAMS.get(arm)
             if params is not None:
                 for k, v in params.items():
