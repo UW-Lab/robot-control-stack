@@ -8,7 +8,8 @@ around a single upright FR3's mounting plate, which the tilted duo mount does no
                 python calib_cam.py board                           -> logs/calib/charuco_board.png
   2. wrist    per arm (the arm floats): move it by hand so the wrist camera sees the board from >= 12 views (tilt the camera
               >= 20 deg between views, vary the distance 25-50 cm); Enter captures one view.
-                python calib_cam.py wrist --arm right --camera realsense:<serial> [--square-mm 30.0]
+                python calib_cam.py wrist --arm right [--square-mm 30.0]   (camera: the arm's wrist D405,
+                                                        duo_config.LabFrankaDuoEnv.wrist_camera_serials)
               -> T_flange_cam (hand-eye, AX = XB), plus the board pose in the base frame
   3. scene    the board must not have moved since step 2:
                 python calib_cam.py scene --name head --camera zed:<serial> --via right
@@ -17,13 +18,15 @@ around a single upright FR3's mounting plate, which the tilted duo mount does no
   4. solve:     python calib_cam.py solve  -> reports/calib_cam.json (all methods; consistency check)
 
 Cameras come through RCS's HardwareCamera interface (rcs_realsense / rcs_zed; install those extensions
-and their SDKs first). Intrinsics are the camera's own factory calibration (frame.camera.color.intrinsics).
+and their SDKs first). Intrinsics: the camera's factory calibration; for RealSense also its distortion
+(realsense_factory_intrinsics). RCS's rcs_realsense used the image centre as principal point until 2026-12-16.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -31,6 +34,7 @@ import cv2
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))  # duo_config.py lives one level up
 OUT = HERE / "logs" / "calib"
 BOARD = {"squares": (7, 5), "square_m": 0.030, "marker_m": 0.022, "dict": cv2.aruco.DICT_5X5_100}
 METHODS = {"tsai": cv2.CALIB_HAND_EYE_TSAI, "park": cv2.CALIB_HAND_EYE_PARK, "horaud": cv2.CALIB_HAND_EYE_HORAUD,
@@ -65,8 +69,10 @@ def open_camera(spec: str):
     from rcs._core import common
     kind, ident = spec.split(":", 1)
     cfg = {"cam": common.BaseCameraConfig(identifier=ident, frame_rate=30, resolution_width=1280, resolution_height=720)}
+    calib_K, calib_dist = None, np.zeros(5)
     if kind == "realsense":
         from rcs_realsense.camera import RealSenseCameraSet
+        calib_K, calib_dist = realsense_factory_intrinsics(ident)
         cam = RealSenseCameraSet(cfg)
     elif kind == "zed":
         from rcs_zed.camera import ZEDCameraSet
@@ -74,12 +80,35 @@ def open_camera(spec: str):
     else:
         raise SystemExit(f"unknown camera kind {kind}")
     cam.open()
+    cam.calib_K, cam.calib_dist = calib_K, calib_dist
     return cam, "cam"
+
+
+def realsense_factory_intrinsics(serial: str, w: int = 1280, h: int = 720) -> tuple[np.ndarray, np.ndarray]:
+    """Factory colour intrinsics + distortion (D4xx colour: inverse Brown-Conrady, OpenCV-compatible order),
+    read from the device's stream profiles without streaming (a separate pipeline session before RCS opens
+    the camera left the D405s hanging until a hardware reset)."""
+    import pyrealsense2 as rs
+    for dev in rs.context().query_devices():
+        if dev.get_info(rs.camera_info.serial_number) != serial:
+            continue
+        for sensor in dev.query_sensors():
+            for prof in sensor.get_stream_profiles():
+                if prof.stream_type() != rs.stream.color or prof.format() != rs.format.rgb8:
+                    continue
+                vp = prof.as_video_stream_profile()
+                if vp.width() == w and vp.height() == h:
+                    i = vp.get_intrinsics()
+                    K = np.array([[i.fx, 0, i.ppx], [0, i.fy, i.ppy], [0, 0, 1.0]])
+                    return K, np.array(i.coeffs, float)
+        raise SystemExit(f"RealSense {serial}: no {w}x{h} rgb8 colour profile")
+    raise SystemExit(f"RealSense {serial} not connected")
 
 
 def grab(cam, name) -> tuple[np.ndarray, np.ndarray]:
     f = cam.poll_frame(name).camera.color
-    K = np.asarray(f.intrinsics, float)[:3, :3]
+    K = getattr(cam, "calib_K", None)
+    K = np.asarray(f.intrinsics, float)[:3, :3] if K is None else K
     return np.asarray(f.data), K
 
 
@@ -99,7 +128,7 @@ def capture(a, with_robot: bool):
             Ts, n, K = [], 0, None
             for _ in range(5):
                 img, K = grab(cam, name)
-                res = board_pose(img, K, np.zeros(5), a.square_mm / 1e3)
+                res = board_pose(img, K, getattr(cam, "calib_dist", np.zeros(5)), a.square_mm / 1e3)
                 if res:
                     Ts.append(res[0])
                     n = res[1]
@@ -108,7 +137,7 @@ def capture(a, with_robot: bool):
                 continue
             T_cam_board = np.mean(Ts, 0)
             T_cam_board[:3, :3] = np.linalg.svd(T_cam_board[:3, :3])[0] @ np.linalg.svd(T_cam_board[:3, :3])[2]
-            v = {"T_cam_board": T_cam_board.tolist(), "corners": n, "K": K.tolist()}
+            v = {"T_cam_board": T_cam_board.tolist(), "corners": n, "K": K.tolist(), "dist": np.asarray(getattr(cam, "calib_dist", np.zeros(5))).tolist()}
             if r is not None:
                 v["T_base_flange"] = r.flange()[0].tolist()
             views.append(v)
@@ -128,6 +157,10 @@ def cmd_board(a):
 
 
 def cmd_wrist(a):
+    if not a.camera:
+        from duo_config import LabFrankaDuoEnv
+        a.camera = f"realsense:{LabFrankaDuoEnv.wrist_camera_serials[f'{a.arm}_wrist']}"
+        print(f"{a.arm} wrist camera: {a.camera}")
     views = capture(a, with_robot=True)
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f"wrist_{time.strftime('%Y%m%d-%H%M%S')}_{a.arm}.json"
@@ -295,7 +328,7 @@ def main():
     b.add_argument("--square-mm", type=float, default=30.0)
     w = sub.add_parser("wrist")
     w.add_argument("--arm", choices=["right", "left"], required=True)
-    w.add_argument("--camera", required=True, help="realsense:<serial> | zed:<serial>")
+    w.add_argument("--camera", help="realsense:<serial> | zed:<serial>; default: the arm's wrist D405 from duo_config")
     w.add_argument("--square-mm", type=float, default=30.0, help="measured square size of the printed board")
     s = sub.add_parser("scene")
     s.add_argument("--name", required=True, help="camera name (as in the sim scene, e.g. head)")

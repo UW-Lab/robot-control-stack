@@ -43,6 +43,11 @@ class LabFrankaDuoEnv(FrankaDuoEnv):
     left_gripper_serial_number = "DAA5HEDG"
     right_gripper_serial_number = "DAANTHLK"
 
+    # Wrist D405s (2026-12-16). Names match the sim scene's cameras. Off by default so the sysid runners
+    # don't stream cameras; deployment sets use_cameras = True.
+    wrist_camera_serials = {"right_wrist": "335122272275", "left_wrist": "335122270697"}
+    use_cameras = False
+
     # This PC runs a non-RT kernel; libfranka refuses to start there unless realtime is ignored.
     # Set to False once a PREEMPT_RT kernel and rtprio limits are set up.
     ignore_realtime = True
@@ -51,5 +56,15 @@ class LabFrankaDuoEnv(FrankaDuoEnv):
         cfg = super().config()
         for robot_cfg in cfg.robot_cfgs.values():
             robot_cfg.ignore_realtime = self.ignore_realtime
+        if self.use_cameras:
+            cfg.camera_cfgs = self.camera_cfgs()
         # q_home comes from RCS's FR3_DUO_* defaults; the arm bases are the calibrated ones.
         return apply_calibrated_mount(cfg)
+
+    def camera_cfgs(self):
+        from rcs.camera.hw import HardwareCameraCreatorConfig
+        return {"realsense": HardwareCameraCreatorConfig(
+            camera_type_id="realsense",
+            camera_cfgs={name: rcs.common.BaseCameraConfig(identifier=sn, resolution_width=1280,
+                                                           resolution_height=720, frame_rate=30)
+                         for name, sn in self.wrist_camera_serials.items()})}

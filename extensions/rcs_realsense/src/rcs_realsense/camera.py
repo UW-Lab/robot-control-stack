@@ -181,16 +181,16 @@ class RealSenseCameraSet(HardwareCamera):
         rs_color_intrinsics = color_vp.get_intrinsics()
         color_intrinsics = np.array(
             [
-                [rs_color_intrinsics.fx, 0, (rs_color_intrinsics.width - 1) / 2, 0],
-                [0, rs_color_intrinsics.fy, (rs_color_intrinsics.height - 1) / 2, 0],
+                [rs_color_intrinsics.fx, 0, rs_color_intrinsics.ppx, 0],  # factory principal point (was the image
+                [0, rs_color_intrinsics.fy, rs_color_intrinsics.ppy, 0],  # centre: off by up to ~5 px on a D405)
                 [0, 0, 1, 0],
             ]
         )
         rs_depth_intrinsics = depth_vp.get_intrinsics()
         depth_intrinsics = np.array(
             [
-                [rs_depth_intrinsics.fx, 0, (rs_depth_intrinsics.width - 1) / 2, 0],
-                [0, rs_depth_intrinsics.fy, (rs_depth_intrinsics.height - 1) / 2, 0],
+                [rs_depth_intrinsics.fx, 0, rs_depth_intrinsics.ppx, 0],  # factory principal point (was the image
+                [0, rs_depth_intrinsics.fy, rs_depth_intrinsics.ppy, 0],  # centre: off by up to ~5 px on a D405)
                 [0, 0, 1, 0],
             ]
         )
