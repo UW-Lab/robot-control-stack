@@ -36,21 +36,36 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # duo_config.py lives one level up
 OUT = HERE / "logs" / "calib"
-BOARD = {"squares": (7, 5), "square_m": 0.030, "marker_m": 0.022, "dict": cv2.aruco.DICT_5X5_100}
+BOARDS = {  # --board; square/marker as printed (measure the square and pass --square-mm if unsure)
+    "print7x5": {"squares": (7, 5), "square_m": 0.030, "marker_m": 0.022, "dict": cv2.aruco.DICT_5X5_100},
+    "lab7x10": {"squares": (7, 10), "square_m": 0.0254, "marker_m": 0.01905, "dict": cv2.aruco.DICT_5X5_100},  # ids 0-34
+}
+BOARD = dict(BOARDS["print7x5"])
+# Layout of the printed board, found on the first image (see board_pose): (squares_x, squares_y) order and
+# OpenCV's legacy ChArUco pattern (boards made before OpenCV 4.6 with an even row count differ).
+LAYOUT: dict = {"squares": None, "legacy": None}
+
+
+def set_board(name: str):
+    BOARD.clear()
+    BOARD.update(BOARDS[name], name=name)
+    LAYOUT.update(squares=None, legacy=None)
 METHODS = {"tsai": cv2.CALIB_HAND_EYE_TSAI, "park": cv2.CALIB_HAND_EYE_PARK, "horaud": cv2.CALIB_HAND_EYE_HORAUD,
            "daniilidis": cv2.CALIB_HAND_EYE_DANIILIDIS}
 
 
-def board(square_m: float | None = None):
+def board(square_m: float | None = None, squares: tuple | None = None, legacy: bool | None = None):
     sq = square_m or BOARD["square_m"]
     d = cv2.aruco.getPredefinedDictionary(BOARD["dict"])
-    return cv2.aruco.CharucoBoard(BOARD["squares"], sq, BOARD["marker_m"] * sq / BOARD["square_m"], d)
+    b = cv2.aruco.CharucoBoard(squares or LAYOUT["squares"] or BOARD["squares"], sq,
+                               BOARD["marker_m"] * sq / BOARD["square_m"], d)
+    leg = LAYOUT["legacy"] if legacy is None else legacy
+    if leg:
+        b.setLegacyPattern(True)
+    return b
 
 
-def board_pose(img: np.ndarray, K: np.ndarray, dist: np.ndarray, square_m: float) -> tuple[np.ndarray, int] | None:
-    """T_cam_board from one image; None if fewer than 8 ChArUco corners."""
-    b = board(square_m)
-    gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+def _pose_with(b, gray, K, dist):
     corners, ids, _, _ = cv2.aruco.CharucoDetector(b).detectBoard(gray)
     if ids is None or len(ids) < 8:
         return None
@@ -58,9 +73,33 @@ def board_pose(img: np.ndarray, K: np.ndarray, dist: np.ndarray, square_m: float
     ok, rvec, tvec = cv2.solvePnP(obj, imgp, K, dist, flags=cv2.SOLVEPNP_ITERATIVE)
     if not ok:
         return None
+    proj, _ = cv2.projectPoints(obj, rvec, tvec, K, dist)
+    err = float(np.sqrt(np.mean(np.sum((proj.reshape(-1, 2) - imgp.reshape(-1, 2)) ** 2, 1))))
     T = np.eye(4)
     T[:3, :3], T[:3, 3] = cv2.Rodrigues(rvec)[0], tvec.ravel()
-    return T, len(ids)
+    return T, len(ids), err
+
+
+def board_pose(img: np.ndarray, K: np.ndarray, dist: np.ndarray, square_m: float) -> tuple[np.ndarray, int] | None:
+    """T_cam_board from one image; None if fewer than 8 ChArUco corners. On the first detection the board
+    layout (column/row order, legacy pattern) is chosen as the variant with the most corners and a
+    reprojection error < 1 px, then kept."""
+    gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    if LAYOUT["squares"] is None:
+        sx, sy = BOARD["squares"]
+        best = None
+        for sq in {(sx, sy), (sy, sx)}:
+            for leg in (False, True):
+                r = _pose_with(board(square_m, sq, leg), gray, K, dist)
+                if r and r[2] < 1.0 and (best is None or (r[1], -r[2]) > (best[0][1], -best[0][2])):
+                    best = (r, sq, leg)
+        if best is None:
+            return None
+        LAYOUT.update(squares=best[1], legacy=best[2])
+        print(f"  board layout: {best[1][0]}x{best[1][1]} squares, legacy pattern {best[2]} "
+              f"({best[0][1]} corners, reprojection {best[0][2]:.2f} px)", flush=True)
+    r = _pose_with(board(square_m), gray, K, dist)
+    return None if r is None else (r[0], r[1])
 
 
 # ---------------------------------------------------------------- devices
@@ -150,10 +189,11 @@ def capture(a, with_robot: bool):
 
 
 def cmd_board(a):
-    img = board(a.square_mm / 1e3).generateImage((7 * 150, 5 * 150), marginSize=60)
+    sx, sy = BOARD["squares"]
+    img = board(a.square_mm / 1e3).generateImage((sx * 150, sy * 150), marginSize=60)
     OUT.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(OUT / "charuco_board.png"), img)
-    print(f"-> {OUT / 'charuco_board.png'}  (7x5 squares, DICT_5X5_100; print so one square is {a.square_mm} mm, then measure)")
+    print(f"-> {OUT / 'charuco_board.png'}  ({sx}x{sy} squares, DICT_5X5_100; print so one square is {a.square_mm} mm, then measure)")
 
 
 def cmd_wrist(a):
@@ -318,6 +358,15 @@ def selftest():
     img = board().generateImage((7 * 100, 5 * 100), marginSize=40)
     K = np.array([[600, 0, img.shape[1] / 2], [0, 600, img.shape[0] / 2], [0, 0, 1.0]])
     assert board_pose(img, K, np.zeros(5), BOARD["square_m"]) is not None
+    for leg in (False, True):  # the 7x10 board (even row count): layout must be found for either pattern
+        set_board("lab7x10")
+        img = board(squares=(7, 10), legacy=leg).generateImage((7 * 80, 10 * 80), marginSize=40)
+        LAYOUT.update(squares=None, legacy=None)
+        K = np.array([[600, 0, img.shape[1] / 2], [0, 600, img.shape[0] / 2], [0, 0, 1.0]])
+        r = board_pose(img, K, np.zeros(5), BOARD["square_m"])
+        assert r is not None and LAYOUT["legacy"] == leg and LAYOUT["squares"] == (7, 10), (leg, LAYOUT, r)
+        assert r[1] >= 50, r[1]
+    set_board("print7x5")
     print(f"selftest ok: hand-eye error {e:.2f} mm (best {s['best']}), board detection ok")
 
 
@@ -325,19 +374,26 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("board")
-    b.add_argument("--square-mm", type=float, default=30.0)
+    b.add_argument("--square-mm", type=float, default=None)
     w = sub.add_parser("wrist")
     w.add_argument("--arm", choices=["right", "left"], required=True)
     w.add_argument("--camera", help="realsense:<serial> | zed:<serial>; default: the arm's wrist D405 from duo_config")
-    w.add_argument("--square-mm", type=float, default=30.0, help="measured square size of the printed board")
+    w.add_argument("--square-mm", type=float, default=None, help="measured square size (default: the --board preset)")
     s = sub.add_parser("scene")
     s.add_argument("--name", required=True, help="camera name (as in the sim scene, e.g. head)")
     s.add_argument("--camera", required=True)
     s.add_argument("--via", choices=["right", "left"], required=True, help="arm whose wrist solution located the board")
-    s.add_argument("--square-mm", type=float, default=30.0)
+    s.add_argument("--square-mm", type=float, default=None)
     sub.add_parser("solve")
     sub.add_parser("selftest")
+    for p in (b, w, s):
+        p.add_argument("--board", choices=list(BOARDS), default="print7x5",
+                       help="lab7x10: the printed 7x10 board, 25.4 mm squares, 19.05 mm markers, DICT_5X5_100 ids 0-34")
     a = ap.parse_args()
+    if getattr(a, "board", None):
+        set_board(a.board)
+        if a.square_mm is None:
+            a.square_mm = BOARD["square_m"] * 1e3
     {"board": cmd_board, "wrist": cmd_wrist, "scene": cmd_scene, "solve": cmd_solve, "selftest": lambda _: selftest()}[a.cmd](a)
 
 

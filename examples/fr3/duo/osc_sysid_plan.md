@@ -189,6 +189,19 @@ Sweep (`ns_sweep.py` → `reports/ns_sweep.json`, sim, both arms, home/side, 4 F
 - left taper2 2.01/8.9/20.9 → **0.98/4.8/11.5** (real-real 0.5/2.9/5.6); slow train 1.05/5.3/8.9 → 1.02/5.3/8.0, slow test 1.17/5.9/10.7 → 1.07/6.0/10.6
 - What carries it: more armature. Total over 7 joints right 0.17 → 0.69, left 0.17 → 0.63 kg m²; J3 the largest single contributor on both arms (left J3 0 → 0.215). Resetting any one parameter costs ≤ 1.6 mrad q, so the gain is spread over joints.
 - Not identified: torque rate limit (right → 82 Nm/s, left → 35 kNm/s, i.e. off; resetting either to 300 changes taper2 q by ≤ 0.5 mrad) and several damping values (some driven to 0). Treat these as unconstrained by this data; a clean v2.1 would pin tau_rate at 300 and fit armature (+ damping) only.
+
+**fit-osc-v2.1 (2026-12-16, done):** tau_rate pinned at 300 Nm/s, armature + damping per joint (14 params), warm-started from v2, 450 evaluations per arm (~3.2 h). Pass 3 held out, median p_mm / r_mrad / q_mrad:
+
+| Arm | Set | fit-osc-v1 | v2 (free rate) | **v2.1** |
+|---|---|---|---|---|
+| right | taper2 (6) | 1.98 / 10.87 / 22.15 | 1.13 / 8.0 / 15.6 | **1.00 / 7.46 / 13.53** |
+| right | slow train split (42) | 0.96 / 5.42 / 8.93 | — | 0.92 / 5.20 / 8.72 |
+| right | slow test split (21) | 1.11 / 7.02 / 11.04 | — | 1.10 / 6.83 / 11.10 |
+| left | taper2 (6) | 2.01 / 8.85 / 20.85 | 0.98 / 4.8 / 11.5 | **0.91 / 4.70 / 11.47** |
+| left | slow train split (42) | 1.05 / 5.28 / 8.86 | — | 1.00 / 5.33 / 7.77 |
+| left | slow test split (21) | 1.17 / 5.93 / 10.66 | — | 1.08 / 5.90 / 10.69 |
+
+Pinning the rate cost nothing; v2.1 is slightly better than v2 on taper2 and unchanged on the slow suite. Biggest parameter shift vs v2: right J2 armature 0 → 0.235 kg·m². Friction, stick_vel and bias are unchanged from v1. Exported to `sysid/fr3_duo_osc_fit-osc-v2.1.yaml` (round trip ok). The fit used the CAD right-arm mount (scene changed to the calibrated mount afterwards); re-score pass 3 with the calibrated scene when the robot is idle.
 - Remaining taper2 gap ≈ 1.6× (right) and 2× (left) the real pass-to-pass scatter.
 
 ## 3. MuJoCo baseline against real OSC data ✅ (done in §2, superseded by the fits in §5)
@@ -240,7 +253,7 @@ Goal: the same RCS env API (`SimEnv`, `ControlMode.JOINTS` / `CARTESIAN_*`, robo
 ## 8. Open items
 
 - **Robotiq TCP and the base-to-base (mount) transform:** calibrate before deploying with the TCP (§9.1). All identification uses the flange.
-- **fit-osc-v2.1** (tau_rate pinned at 300 Nm/s): finish, export (`export_sysid.py --model v2.1`), and add a regression test that pins the replay numbers. Decide on static < kinetic friction on right J4/J6/J7 (unphysical; clamp or accept).
+- **fit-osc-v2.1**: done and exported (§5.2). Still to do: re-score pass 3 with the calibrated mount, and add a regression test that pins the replay numbers. Decide on static < kinetic friction on right J4/J6/J7 (unphysical; clamp or accept).
 - **rot_x barely tracks at kp_r 250** (sine gain ≈ 0.1, real and sim): a controller property, not a model gap. Decide whether the policy lives with it (it is in the sim) or the gains change (new config version, new sysid pass).
 - **Warm-up / time of day:** pass 1 (morning) vs passes 2–3 (evening) differ about 2× more than 2 vs 3. Measure cold vs warm (§9.5) before setting randomization ranges.
 - **Contact** is not identified (free-space only); see §9.5.

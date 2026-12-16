@@ -9,7 +9,8 @@ Status 2026-12-16, late: most rig-side prerequisites are done on the robot (`osc
 | TCP | **Done.** CAD closed fingertip ends, 173.3 mm from the flange, confirmed by ruler |
 | Base-to-base + table | **Done.** Right base 18 mm / 1.4° off the CAD mount; applied in `duo_config.CALIBRATED_ROBOT_TO_SHARED_BASE` (sim and real env). Table at world z ≈ 56 mm, ~1° tilt, in `reports/calib.json` |
 | Gripper | **Done, both arms.** Real: 56–121 ms dead time, ~100 mm/s, widths on target. Sim fixed to match (`sim_gripper.py`) |
-| Task bases | **Recorded:** `low_center`, `low_twist` (right recorded, left mirrored). Suite pass pending (after the v2.1 export) |
+| Sysid model | **fit-osc-v2.1 exported** (`sysid/fr3_duo_osc_fit-osc-v2.1.yaml`); pass-3 taper2 right 1.00 mm / 7.5 / 13.5 mrad, left 0.91 / 4.7 / 11.5 |
+| Task bases | **Recorded:** `low_center`, `low_twist` (right recorded, left mirrored). Suite pass pending (unblocked) |
 | Both arms under OSC | Sim-checked (9/11 runs pass); real run pending |
 | Cameras | Pending: needs the camera list/serials and the camera extensions |
 
@@ -50,7 +51,7 @@ Everything below is what `fit-osc-v2.x` was identified and validated under: thre
 | Torque path | 87 / 12 Nm clamp; effective rate limit 300 Nm/s | Part of the plant model |
 | Desk: mounting **[changed]** | right roll 51.2°, pitch −10°, yaw 26.6°; left mirrored (−51.2 / −10 / −26.6) | The control box's gravity compensation uses this. Wrong values bias every hold. **[§9]** The calibrated relative pose of the bases is 1.4° from CAD; that's ≤ 2 % of gravity torque, absorbed by the fitted bias, so Desk stays at CAD |
 | Desk: payload **[changed]** | 1.204 kg, CoM (0.0149, 0.0002, 0.0423) m in the flange frame, on **both** arms | Robotiq 0.893 + D405 mount 0.235 + D405 0.076 kg. Not just the 2F-85 |
-| Sysid model | `fit-osc-v2.1` (until it lands: `fit-osc-v2-rate300`) | Recorded per episode with the config version `osc-20hz-v2` |
+| Sysid model | `fit-osc-v2.1` | Recorded per episode with the config version `osc-20hz-v2` |
 
 ### One OSC config [changed]
 
