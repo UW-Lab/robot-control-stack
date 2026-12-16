@@ -80,6 +80,13 @@ class StateReader:
         import threading
         with self.lock:
             self.fault = None
+            # RCS's zero-torque loop uses libfranka's default collision thresholds (20 Nm / 20 N, 10 at the
+            # lower bounds), which a hand guiding the arm exceeds -> cartesian/joint reflex. The loop commands
+            # zero torque, so the thresholds only see the hand: allow_high_collision raises them to 100.
+            c = self.robot.get_config()
+            self._high0 = c.allow_high_collision
+            c.allow_high_collision = True
+            self.robot.set_config(c)
             self.robot.zero_torque_guiding()
             self.floating = True
         # zero_torque_guiding() only starts a thread: if libfranka refuses the torque loop (reflex or error
@@ -116,6 +123,13 @@ class StateReader:
                     self.fault = self.fault or f"stopping: {e}"
         if self._guard is not None:
             self._guard.join(timeout=1.0)
+        if getattr(self, "_high0", None) is not None:
+            try:
+                c = self.robot.get_config()
+                c.allow_high_collision = self._high0
+                self.robot.set_config(c)
+            except Exception:  # noqa: BLE001
+                pass
         print(f"  {self.arm} arm holding (floating off)" + (f"; FAULT: {self.fault}" if self.fault else ""), flush=True)
 
     def _watch(self):
@@ -130,7 +144,15 @@ class StateReader:
                 self.fault = "no new robot state: the zero-torque loop stopped (reflex?); run recover_arm.py"
                 break
             if rs.robot_mode != kMove:
-                self.fault = f"the zero-torque loop stopped (robot mode {rs.robot_mode}; reflex?); run recover_arm.py"
+                why = ""
+                try:  # the loop's libfranka exception is stored and rethrown by the next checked call
+                    self.robot.get_cartesian_position()
+                except Exception as e:  # noqa: BLE001
+                    why = f": {e}"
+                jc, cc = np.array(rs.joint_collision), np.array(rs.cartesian_collision)
+                self.fault = (f"the zero-torque loop stopped (robot mode {rs.robot_mode}){why}; collision flags joint "
+                              f"{jc.astype(int).tolist()} cartesian {cc.astype(int).tolist()}, last |dq| max "
+                              f"{np.abs(np.array(rs.dq)).max():.2f} rad/s; run recover_arm.py")
                 break
             dq = np.abs(np.array(rs.dq))
             if dq.max() > MAX_FLOAT_DQ:

@@ -38,9 +38,10 @@ sys.path.insert(0, str(HERE.parent))  # duo_config.py lives one level up
 OUT = HERE / "logs" / "calib"
 BOARDS = {  # --board; square/marker as printed (measure the square and pass --square-mm if unsure)
     "print7x5": {"squares": (7, 5), "square_m": 0.030, "marker_m": 0.022, "dict": cv2.aruco.DICT_5X5_100},
-    "lab7x10": {"squares": (7, 10), "square_m": 0.0254, "marker_m": 0.01905, "dict": cv2.aruco.DICT_5X5_100},  # ids 0-34
+    # ids 0-34; designed 25.4 / 19.05 mm, printed at 95.8 %: 146.0 mm over 6 squares (calipers, 2026-12-16)
+    "lab7x10": {"squares": (7, 10), "square_m": 0.024333, "marker_m": 0.018250, "dict": cv2.aruco.DICT_5X5_100},
 }
-BOARD = dict(BOARDS["print7x5"])
+BOARD = dict(BOARDS["lab7x10"])
 # Layout of the printed board, found on the first image (see board_pose): (squares_x, squares_y) order and
 # OpenCV's legacy ChArUco pattern (boards made before OpenCV 4.6 with an even row count differ).
 LAYOUT: dict = {"squares": None, "legacy": None}
@@ -158,12 +159,18 @@ def capture(a, with_robot: bool):
     if r is not None:
         from calib import floating_session
         floating_session(r)
-    views = []
+    views = list(getattr(a, "views0", None) or [])
+    if views:
+        print(f"resuming with {len(views)} saved views")
     print("Enter = capture a view, 'q' + Enter = done." + (" Hand-guide the arm between views." if with_robot else ""))
     try:
         while True:
             if input(f"view {len(views) + 1}> ").strip().lower() == "q":
                 break
+            if r is not None and not wait_still(r):
+                print("  the arm is still moving (> 0.01 rad/s): hold it still (or let go) and retry")
+                continue
+            T_f0 = r.flange()[0] if r is not None else None
             Ts, n, K = [], 0, None
             for _ in range(5):
                 img, K = grab(cam, name)
@@ -178,14 +185,42 @@ def capture(a, with_robot: bool):
             T_cam_board[:3, :3] = np.linalg.svd(T_cam_board[:3, :3])[0] @ np.linalg.svd(T_cam_board[:3, :3])[2]
             v = {"T_cam_board": T_cam_board.tolist(), "corners": n, "K": K.tolist(), "dist": np.asarray(getattr(cam, "calib_dist", np.zeros(5))).tolist()}
             if r is not None:
-                v["T_base_flange"] = r.flange()[0].tolist()
+                T_f1 = r.flange()[0]
+                moved = np.linalg.norm(T_f1[:3, 3] - T_f0[:3, 3]) * 1e3
+                if moved > 0.5:
+                    print(f"  the flange moved {moved:.1f} mm during the capture: discarded, hold still and retry")
+                    continue
+                v["T_base_flange"] = T_f1.tolist()
+                v["q"] = list(map(float, r.robot.get_state().robot_state.q))  # to diagnose arm-kinematics effects
+                # view diversity: rotation of the camera (= of the flange) to the nearest earlier view
+                Rs = [np.array(w["T_base_flange"])[:3, :3] for w in views]
+                near = min((np.degrees(np.arccos(np.clip((np.trace(Rw.T @ T_f1[:3, :3]) - 1) / 2, -1, 1))) for Rw in Rs), default=None)
             views.append(v)
-            print(f"  ok: {n} corners, board at {np.round(T_cam_board[:3, 3], 3)} m from the camera")
+            if getattr(a, "save", None):
+                a.save(views)  # after every view: a reflex or Ctrl-C keeps what was captured
+            dist_cm = np.linalg.norm(T_cam_board[:3, 3]) * 100
+            print(f"  ok view {len(views)}: {n} corners, board {dist_cm:.0f} cm from the camera"
+                  + ("" if r is None or near is None else f", {near:.0f} deg from the nearest earlier view"
+                     + ("   (< 15 deg: tilt more for the next one)" if near < 15 else "")))
     finally:
         cam.close()
         if r is not None:
             r.float_stop()
     return views
+
+
+def wait_still(r, tol: float = 0.01, hold_s: float = 0.3, timeout_s: float = 5.0) -> bool:
+    """True once every joint stays below tol rad/s for hold_s (the floating arm settles in ~1 s)."""
+    t0 = t_still = time.time()
+    while time.time() - t0 < timeout_s:
+        dq = np.abs(np.array(r.robot.get_state().robot_state.dq))
+        now = time.time()
+        if dq.max() > tol:
+            t_still = now
+        elif now - t_still >= hold_s:
+            return True
+        time.sleep(0.01)
+    return False
 
 
 def cmd_board(a):
@@ -201,10 +236,20 @@ def cmd_wrist(a):
         from duo_config import LabFrankaDuoEnv
         a.camera = f"realsense:{LabFrankaDuoEnv.wrist_camera_serials[f'{a.arm}_wrist']}"
         print(f"{a.arm} wrist camera: {a.camera}")
-    views = capture(a, with_robot=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    out = OUT / f"wrist_{time.strftime('%Y%m%d-%H%M%S')}_{a.arm}.json"
-    out.write_text(json.dumps({"arm": a.arm, "camera": a.camera, "square_mm": a.square_mm, "views": views}, indent=1))
+    prev = sorted(OUT.glob(f"wrist_*_{a.arm}.json"))
+    if a.resume and prev:
+        out = prev[-1]
+        a.views0 = json.loads(out.read_text())["views"]
+    else:
+        out = OUT / f"wrist_{time.strftime('%Y%m%d-%H%M%S')}_{a.arm}.json"
+    a.save = lambda vs: out.write_text(json.dumps({"arm": a.arm, "camera": a.camera, "square_mm": a.square_mm, "views": vs}, indent=1))
+    try:
+        views = capture(a, with_robot=True)
+    except KeyboardInterrupt:
+        print(f"\ninterrupted; views so far are in {out} (continue with --resume)")
+        return
+    a.save(views)
     print(f"-> {out}")
     if len(views) >= 6:
         s = solve_hand_eye([np.array(v["T_base_flange"]) for v in views], [np.array(v["T_cam_board"]) for v in views])
@@ -281,6 +326,23 @@ def sim_camera(name: str) -> dict:
     return out
 
 
+def rescale_views(d: dict, square_mm: float | None) -> list:
+    """Views captured with one square size, re-expressed for the measured one: the board pose from PnP scales
+    exactly with the object points, so only the camera-to-board translation changes."""
+    rec = d.get("square_mm")
+    square_mm = square_mm or BOARD["square_m"] * 1e3  # default: the board preset (as measured)
+    if not square_mm or not rec or abs(square_mm - rec) < 1e-9:
+        return d["views"]
+    f = square_mm / rec
+    out = []
+    for v in d["views"]:
+        T = np.array(v["T_cam_board"])
+        T[:3, 3] *= f
+        out.append({**v, "T_cam_board": T.tolist()})
+    print(f"  views rescaled from {rec} to {square_mm} mm squares (x{f:.4f})")
+    return out
+
+
 def cmd_solve(a):
     from calib import ARMS, rot_deg, sim_bases
     from metrics import REPORT_DIR
@@ -291,6 +353,7 @@ def cmd_solve(a):
         if not fs:
             continue
         d = json.loads(fs[-1].read_text())
+        d["views"] = rescale_views(d, a.square_mm)
         s = solve_hand_eye([np.array(v["T_base_flange"]) for v in d["views"]], [np.array(v["T_cam_board"]) for v in d["views"]])
         print(f"== wrist camera {arm} ({fs[-1].name}, {s['n_views']} views)")
         print_hand_eye(s)
@@ -313,6 +376,7 @@ def cmd_solve(a):
         print(f"right base in left base via the board: vs the sim scene {np.linalg.norm(dT[:3, 3]) * 1e3:.1f} mm, {rot_deg(dT[:3, :3]):.2f} deg")
     for f in sorted(OUT.glob("scene_*.json")):
         d = json.loads(f.read_text())
+        d["views"] = rescale_views(d, a.square_mm)
         if d["via"] not in board_in_base:
             print(f"{f.name}: no wrist solution for --via {d['via']}")
             continue
@@ -379,16 +443,18 @@ def main():
     w.add_argument("--arm", choices=["right", "left"], required=True)
     w.add_argument("--camera", help="realsense:<serial> | zed:<serial>; default: the arm's wrist D405 from duo_config")
     w.add_argument("--square-mm", type=float, default=None, help="measured square size (default: the --board preset)")
+    w.add_argument("--resume", action="store_true", help="add views to this arm's latest wrist file (the board must not have moved)")
     s = sub.add_parser("scene")
     s.add_argument("--name", required=True, help="camera name (as in the sim scene, e.g. head)")
     s.add_argument("--camera", required=True)
     s.add_argument("--via", choices=["right", "left"], required=True, help="arm whose wrist solution located the board")
     s.add_argument("--square-mm", type=float, default=None)
-    sub.add_parser("solve")
+    sv = sub.add_parser("solve")
+    sv.add_argument("--square-mm", type=float, default=None, help="measured square size: rescales views captured with another")
     sub.add_parser("selftest")
     for p in (b, w, s):
-        p.add_argument("--board", choices=list(BOARDS), default="print7x5",
-                       help="lab7x10: the printed 7x10 board, 25.4 mm squares, 19.05 mm markers, DICT_5X5_100 ids 0-34")
+        p.add_argument("--board", choices=list(BOARDS), default="lab7x10",
+                       help="lab7x10: the printed 7x10 board, 24.33 mm squares as printed (25.4 designed), DICT_5X5_100 ids 0-34")
     a = ap.parse_args()
     if getattr(a, "board", None):
         set_board(a.board)

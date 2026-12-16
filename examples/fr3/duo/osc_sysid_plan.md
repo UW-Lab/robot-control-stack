@@ -374,7 +374,18 @@ fit-osc-v2.x is validated only near home / fwd / side, with the gripper about 45
 
     The bias is right near home and wrong at the task bases: the real torque error depends on the pose.
   - **Candidate: gravity direction.** A 1.4° tilt of gravity (the calibrated right base is 1.4° off the CAD mount that Desk's gravity compensation uses) gives 0.2–0.8 Nm on J1–J4, the size of the fitted bias, and it changes strongly between home and the task bases (tilt about world x: J1 −0.09 Nm at home, −0.66 at `low_center`). The 2026-12-14 payload fit (§3) only tried payload mass/CoM on near-home static holds, not a mount tilt.
-  - **Next:** replace the constant bias by a gravity-direction error (2 angles per arm) + a smaller constant, fit on home passes 1–2 + part of the task bases, hold out pass 3 and the rest. Updating Desk's mount to the calibration is the alternative fix on the robot, but would invalidate the existing logs' plant.
+  - **fit-osc-v2.2 (`matching/fit_tilt.py`, 2026-12-16):** v2.1 + `SimMatchConfig.grav_tilt` (true gravity rotated about world x / y vs the compensated one, applied as the pose-dependent residual) + J1–J4 bias re-fit. Train: home taper2 passes 1–2, every 3rd pass-1 slow, task taper2 `_r1` at `*_hi`, every 2nd task slow train-split. 120 Nelder-Mead evals per arm (~25 s each, 14 workers). Held-out medians p mm / r mrad / q mrad, v2.1 → v2.2:
+
+    | Held-out set | right | left |
+    |---|---|---|
+    | home/fwd/side pass 3, all (69) | 0.95/6.30/10.29 → 0.98/6.11/10.01 | 1.00/5.42/9.07 → 0.98/5.17/8.81 |
+    | pass 3 taper2 (6) | 1.00/7.46/13.53 → 0.90/7.89/11.20 | 0.91/4.70/11.47 → 0.92/4.15/9.35 |
+    | task taper2 `_r0.5` | 1.41/15.3/41.4 → 1.30/12.1/21.2 | 1.15/9.2/29.1 → 1.33/6.0/10.7 |
+    | task slow test split (14) | 1.34/17.7/29.0 → 1.41/9.0/16.9 | 1.91/10.3/18.3 → 2.19/8.6/13.7 |
+    | task slow, other train half (14) | 1.25/10.1/17.5 → 1.23/6.4/12.9 | 1.94/8.5/12.4 → 1.98/6.6/10.7 |
+
+    Fitted: right tilt −1.20° (world x) / +0.20° (y), bias J1–J4 +0.31 / 0.00 / +0.05 / +0.43 Nm (was +0.16 / −0.34 / −0.41 / +0.63); left +1.03° / −0.10°, bias −0.26 / +0.67 / −0.22 / +0.05 Nm (was −0.17 / +0.37 / +0.18 / +0.36). The tilts mirror each other. Home is unchanged or slightly better; the task bases are roughly halved in joint / rotation error (left taper2 q ÷2.7), still 2–5× the real-vs-real floor. Left task position got slightly worse (+0.2–0.3 mm).
+  - **Is it the Desk mount?** Only partly: the calibrated-vs-CAD right mount differs by 1.41°, but the gravity-relevant part is 0.70° (world x −0.53°, y −0.46°); the fit agrees in sign about x, is ~2× larger, and opposite about y. So the tilt also absorbs other pose-dependent torque errors (payload CoM, cables). Keep Desk unchanged; use the tilt as a model term (Isaac: a per-arm gravity-direction offset in the asset, or the equivalent pose-dependent bias).
 
 ### 9.5 Not covered yet (in `osc_deploy_plan.md` or later)
 
