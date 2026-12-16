@@ -1,8 +1,17 @@
 # FR3 duo: OSC policy deployment on RCS
 
-Dec 16, 2026 · @daphc · RCS fork `controller-matching` (`b42b2748` nullspace, `9af7c319` sysid YAML) · companion to `osc_sysid_plan.md`
+Dec 16, 2026 · @daphc · RCS fork `controller-matching` (`b42b2748` nullspace, `9af7c319` sysid YAML, `835be456` calibration and §9 tools) · companion to `osc_sysid_plan.md`
 
-Status 2026-12-16: the rig-side prerequisites (calibration, gripper, both arms, task workspace) have tools ready in `osc_sysid_plan.md` §9, not yet run on the robot. Changes from that update are marked **[§9]**.
+Status 2026-12-16, late: most rig-side prerequisites are done on the robot (`osc_sysid_plan.md` §9). Changes from that work are marked **[§9]**.
+
+| Prerequisite | State |
+|---|---|
+| TCP | **Done.** CAD closed fingertip ends, 173.3 mm from the flange, confirmed by ruler |
+| Base-to-base + table | **Done.** Right base 18 mm / 1.4° off the CAD mount; applied in `duo_config.CALIBRATED_ROBOT_TO_SHARED_BASE` (sim and real env). Table at world z ≈ 56 mm, ~1° tilt, in `reports/calib.json` |
+| Gripper | **Done, both arms.** Real: 56–121 ms dead time, ~100 mm/s, widths on target. Sim fixed to match (`sim_gripper.py`) |
+| Task bases | **Recorded:** `low_center`, `low_twist` (right recorded, left mirrored). Suite pass pending (after the v2.1 export) |
+| Both arms under OSC | Sim-checked (9/11 runs pass); real run pending |
+| Cameras | Pending: needs the camera list/serials and the camera extensions |
 
 Revision of the Dec 16 draft ("FR3 duo deployment plan on RCS") against what the sysid actually identified on this rig: an angled duo mount, Desk mounting and payload, friction and stiction on some joints, osc-20hz-v2, and flange control. Changes from the draft are marked **[changed]**.
 
@@ -24,7 +33,7 @@ Scope:
 - Software: RCS fork `controller-matching`, deploy code in `examples/fr3/duo/deploy/` **[changed]**.
 - Actions: end-effector poses (translation + quaternion) in the shared duo frame.
 
-Sim side **[§9]**: this plan uses the MuJoCo OSC twin in `matching/` (Python, fitted plant) as the reference sim for every real-vs-sim exit. The RCS sim backend for Isaac, with the same OSC, is developed in parallel (`osc_sysid_plan.md` §7). When it lands it replaces or joins the twin in those comparisons, and nothing in the adapter or the stages changes. RCS's own MuJoCo `SimRobot` still has no OSC (Cartesian mode = IK), so it is not used here.
+Sim side **[§9]**: this plan uses the MuJoCo OSC twin in `matching/` (Python, fitted plant) as the reference sim for every real-vs-sim exit. Its scene now uses the calibrated right-arm mount; with `make_sim_env(realistic_gripper=True)` + `sim_gripper.GripperShaperWrapper` its gripper matches the real one. The Isaac scene needs the same three things: the right-arm mount pose, the gripper model (delay, rate limit, width map) and the table. The RCS sim backend for Isaac, with the same OSC, is developed in parallel (`osc_sysid_plan.md` §7). When it lands it replaces or joins the twin in those comparisons, and nothing in the adapter or the stages changes. RCS's own MuJoCo `SimRobot` still has no OSC (Cartesian mode = IK), so it is not used here.
 
 ## The configuration the sysid holds for
 
@@ -39,7 +48,7 @@ Everything below is what `fit-osc-v2.x` was identified and validated under: thre
 | Nullspace **[changed]** | q_ns = each arm's duo home (`FR3_DUO_LEFT/RIGHT`), **kp 10, kd 2√10 = 6.32** | FrankaDuoEnv sets q_ns but leaves kp 1 / kd 0 (osc-v1). With v1 the elbow drifts 51 mrad on the multisine; with v2, 17 |
 | Internal constants | residual mass [0,0,0,0,0.1,0.5,0.5], deadbands 0.1 mm / 5 mrad, Coriolis on, joint-limit avoidance on | In the twin and the YAML; not exposed in FrankaConfig (fine, they are constants) |
 | Torque path | 87 / 12 Nm clamp; effective rate limit 300 Nm/s | Part of the plant model |
-| Desk: mounting **[changed]** | right roll 51.2°, pitch −10°, yaw 26.6°; left mirrored (−51.2 / −10 / −26.6) | The control box's gravity compensation uses this. Wrong values bias every hold |
+| Desk: mounting **[changed]** | right roll 51.2°, pitch −10°, yaw 26.6°; left mirrored (−51.2 / −10 / −26.6) | The control box's gravity compensation uses this. Wrong values bias every hold. **[§9]** The calibrated relative pose of the bases is 1.4° from CAD; that's ≤ 2 % of gravity torque, absorbed by the fitted bias, so Desk stays at CAD |
 | Desk: payload **[changed]** | 1.204 kg, CoM (0.0149, 0.0002, 0.0423) m in the flange frame, on **both** arms | Robotiq 0.893 + D405 mount 0.235 + D405 0.076 kg. Not just the 2F-85 |
 | Sysid model | `fit-osc-v2.1` (until it lands: `fit-osc-v2-rate300`) | Recorded per episode with the config version `osc-20hz-v2` |
 
@@ -66,7 +75,7 @@ A deploy env built on the stock FrankaDuoEnv would silently run osc-v1 with a TC
 | Pose interpolator | `include/rcs/LinearPoseTrajInterpolator.h` | Linear + slerp over 1/policy_rate from the previous goal, then hold. A late target stops the arm at the last goal. The twin copies it (`osc.PoseInterp`) |
 | Start ramp | `blocking_move_on_start`, 0.1 m/s / 0.5 rad/s | On for every stage. Not part of the sysid; exclude it from comparisons |
 | Dual-arm env | `rcs_fr3/configs.py` FrankaDuoEnv, `MultiRobotWrapper` | Use `LabFrankaDuoEnv` (`duo_config.py`): left 192.168.1.12, right 192.168.1.11, gripper serials DAA5HEDG / DAANTHLK, `ignore_realtime` **[changed]** |
-| Shared frame | `robot_to_shared_base_frame`, `FR3_DUOMOUNT_*` | The right mount matched the sim transform exactly. Still check with one touched point (stage 0) |
+| Shared frame | `robot_to_shared_base_frame`, `FR3_DUOMOUNT_*` | **[§9]** Calibrated: the right base is 18 mm / 1.4° off `FR3_DUOMOUNT_RIGHT_ROBOT` (left kept at CAD). `LabFrankaDuoEnv.config()` applies the calibrated pose; accuracy ~5 mm (fingertip touch) |
 | Step clipping | `LimitedAbsoluteAction` | Second clip behind the adapter |
 | Error recovery | `FR3HW.step` → `automatic_error_recovery()` | The adapter ends the episode and waits for the operator. Re-home with `matching/home_arm.py`, **never `rcs_fr3 home`** (single-arm home) **[changed]** |
 | Recording | `StorageWrapper` (parquet) | Logs the action *before* the wrappers: not enough to replay (see logging) |
@@ -107,9 +116,9 @@ class ActionSource(Protocol):
     def next(self, obs: dict, t: float) -> dict[str, ArmTarget] | None: ...
 ```
 
-Use one frame convention: policies emit **shared-frame** TCP poses. **[changed]** Each robot's base is tilted by about 51°, so base-frame actions, and base-frame workspace boxes, are not comparable between the arms. The adapter converts each target to that robot's base frame and flange: `T_base_flange = T_base_shared · T_shared_tcp · T_tcp_flange`, with the **calibrated** TCP and base-to-base transform (`calib.py`, `reports/calib.json`) **[§9]**, not the RCS defaults (`GRIPPER_TCP_OFFSETS` 149.3 mm, `FR3_DUOMOUNT_*`); stage 0 compares them. The env then runs with identity frame transforms.
+Use one frame convention: policies emit **shared-frame** TCP poses. **[changed]** Each robot's base is tilted by about 51°, so base-frame actions, and base-frame workspace boxes, are not comparable between the arms. The adapter converts each target to that robot's base frame and flange: `T_base_flange = T_base_shared · T_shared_tcp · T_tcp_flange`, with the **calibrated** TCP and base-to-base transform **[§9]** (`duo_config.CALIBRATED_ROBOT_TO_SHARED_BASE`, `calib.py` / `reports/calib.json`), not the RCS defaults (`GRIPPER_TCP_OFFSETS` 149.3 mm, CAD `FR3_DUOMOUNT_RIGHT_ROBOT`). The env then runs with identity frame transforms.
 
-The 2F-85 fingertip centre moves 14 mm along z between closed (144.2 mm from the gripper base) and open (130.3 mm) **[§9]**. Fix one convention, the closed fingertip ends (CAD, 173.3 mm from the flange, confirmed by ruler 2026-12-16; pad centre 154.6 mm), and use it in training, sim, the dataset and the adapter. A policy trained with an opening-dependent TCP needs the same function here.
+TCP **[§9]**: measured candidates on the gripper axis, from the flange: closed fingertip ends **173.3 mm** (CAD, ruler-confirmed), pad centre **154.6 mm** (where a grasped object sits). RCS's default 149.3 mm matches neither. The pads also move along the axis as the gripper opens (the driver's finger-link geometry gives ~14 mm). Pick one fixed point for the policy (pad centre is the usual grasp TCP) and use it in training, sim, the dataset and the adapter. A policy trained with an opening-dependent TCP needs the same function here.
 
 ```python
 @dataclass
@@ -183,21 +192,23 @@ Beyond the policy-level StorageWrapper (stage tag in `info`), `logging.py` also 
    - Right J5 holds up to about 1.1 Nm static (fit-osc-v1), and the rotation deadband is 5 mrad. Small wrist corrections therefore lag and show 5–10 mrad of hysteresis. The side-base hold sits about 7 mrad off in rotation.
    - Set the hold thresholds per base from the hold data, not 0.5° flat.
    - In IsaacLab, PhysX has no stick-slip friction: train with a custom friction actuator or randomized wrist friction, or the policy expects a smooth wrist.
-5. **Grasped objects** change the flange payload. That is outside the Desk load and the sysid: expect sag or a rotation offset with heavy objects.
-6. **Validated envelope.** The model is validated up to 0.5 m/s and 106°/s commanded, with content up to 1.5 Hz, at the home, fwd and side bases. Beyond that is extrapolation; the adapter limits stay inside it.
+5. **Gripper timing** **[§9]**. Real: 56–121 ms before the fingers move, then ~100 mm/s (left ~5 % slower than right). A full close takes ~0.9 s = 18 policy ticks; a 30–40 mm object is contacted ~11 ticks after the command. RCS's stock sim gripper is ~3× faster on full strokes and misses widths; `sim_gripper.py` fixes it (sim-only). Training should randomize speed (~95–110 mm/s) and delay (1–2 ticks). Observation mismatch to settle: RCS's real binary gripper wrapper reports the **last command** as the gripper observation, while the continuous sim reports the **measured width**. Use the same signal in training and deployment.
+6. **Grasped objects** change the flange payload. That is outside the Desk load and the sysid: expect sag or a rotation offset with heavy objects.
+7. **Validated envelope.** The model is validated up to 0.5 m/s and 106°/s commanded, with content up to 1.5 Hz, at the home, fwd and side bases. Beyond that is extrapolation; the adapter limits stay inside it.
 
 ## Staged rollout
 
 Each stage is gated on the previous one. Thresholds are starting values, to be set from the first runs.
 
 ### Stage 0: bring-up (about a day) **[§9]**
-- **Calibration** (`osc_sysid_plan.md` §9.1; read-only, hand-guided):
-  - TCP: CAD closed fingertip ends, checked with a ruler on both arms (pivot optional)
-  - base-to-base from ≥ 6 common touch points, and the table plane, then `calib.py solve`. Exit: ruler within 3 mm of CAD, touch residual < 3 mm (fingertip edge). Base-to-base and TCP vs the sim scene and RCS defaults are known; if they differ by more than a few mm, update the sim scene the policies train in, not just the adapter.
+- **Calibration** (`osc_sysid_plan.md` §9.1; the arm floats under FCI zero-torque, moved by hand):
+  - **Done:** TCP = CAD closed fingertip ends, ruler-confirmed. The pivot fit was dropped: a hand-held pointer in a parallel gripper gave 4–10 mm residuals.
+  - **Done:** base-to-base from 7 shared touch points (residual 4.8 mm rms, limited by the fingertip edge); cross-checked by the two arms' table points agreeing to 1.2 mm. The right base is 18 mm / 1.4° off CAD; the sim scene and `LabFrankaDuoEnv` now use the calibrated pose.
+  - **Done:** table plane, now in every sim clearance check.
   - cameras (`calib_cam.py`; needs `rcs_realsense` / `rcs_zed` installed): wrist hand-eye per arm, then scene cameras via the board. Exit: board spread < 2 mm / 0.5° across views; compared with the sim cameras.
-  - The table plane then enters every sim safety check (≥ 5 cm clearance) and defines the workspace boxes.
-- **Gripper timing** (§9.2, `gripper_test.py real --arm <arm> --object`), both arms. Gives the command-to-closed latency the policy must expect, and the sim gripper fix (sim is ~3× too fast and maps widths wrongly).
-- **Both arms under OSC** (§9.3, `osc_dual.py run --backend real`, ~6 min, after the load test). Exit: dual-vs-single within the single-arm scatter, the holding arm's peak deviation during the other arm's taper2 small (< 1 mm / 2 mrad as a starting gate), no reflex. Without this, stage 3b has no evidence that the single-arm model holds bimanually.
+  - The table plane also defines the workspace boxes.
+- **Gripper timing** (§9.2): **done**, both arms; sim gripper fixed (`sim_gripper.py`, within ~30 ms of real per move).
+- **Both arms under OSC** (§9.3, `osc_dual.py run --backend real`, ~6 min, after the load test). Sim check with the calibrated mount: 9/11 runs pass; the two fwd taper2 runs are dropped (grippers within 6.2 cm). Exit: dual-vs-single within the single-arm scatter, the holding arm's peak deviation during the other arm's taper2 small (< 1 mm / 2 mrad as a starting gate), no reflex. Without this, stage 3b has no evidence that the single-arm model holds bimanually.
 - `deploy/env.py` connects, and every assert in the config table passes, including the Desk mounting and payload on both arms. **[changed]**
 - Load test: a 60 s hold per arm, then both, at 20 Hz, **with cameras, inference process and logging running**. Log `control_command_success_rate`, the step period and the NIC drop counter. **[changed]**
 - Small steps per arm (±2 cm, ±5°) through the deploy path. Replay them in the MuJoCo twin: real vs sim must match the suite (about 1 mm / 5 mrad). This checks that the deploy path equals the sysid path.
@@ -208,7 +219,7 @@ Each stage is gated on the previous one. Thresholds are starting values, to be s
 
 ### Stage 1: open-loop replay of task-like trajectories
 - Source: LogReplaySource on teleop or task-like TCP paths. The sysid excitation trajectories are already covered by the three suite passes, so this stage is for task-like motion only. **[changed]**
-- First the held-out suite pass at 2–3 recorded task bases (§9.4, `task_bases.py` + `osc_suite.py --bases <name>`). That's the model check where the policy actually works, scored with the existing replays.
+- First the held-out suite pass at the recorded task bases (§9.4): `low_center` (fingertips ~8 cm above the table, pointing down) and `low_twist` (~11 cm, tilted 35°, twisted 67°), right recorded and left mirrored, via `osc_suite.py --bases low_center low_twist`. That's the model check where the policy actually works, scored with the existing replays.
 - One arm at time scale 0.5, then 1.0, then both arms.
 - Exit: inside the tracking envelope, no dq ratio or joint margin events, and **real vs MuJoCo twin** within about 1.5× the suite residuals. **[changed]** Residuals go to the next sysid refit.
 
@@ -225,7 +236,7 @@ Each stage is gated on the previous one. Thresholds are starting values, to be s
 
 ### Stage 3b: closed loop, both arms
 - The nullspace change is already in place. **[changed]** Turn on the inter-arm distance check and both workspace boxes.
-- The inter-arm minimum stays at 10 cm until the base-to-base calibration confirms the sim scene **[§9]**. The fwd-base taper2 already brings the grippers within 7.8 cm in sim, so fast motion with both arms forward is where this check fires first.
+- The inter-arm minimum starts at 10 cm **[§9]**. The scene now uses the calibrated mount (±5 mm), and the arms are closer than CAD said: the fwd-base taper2 brings the grippers within 6.2 cm (7.8 cm with CAD). Fast motion with both arms forward is where this check fires first.
 - Separate table halves first, then shared space.
 - Exit: 10 consecutive bimanual episodes with no safety stop; per-arm send skew below one tick. Each arm interpolates from receipt, so a few ms of skew is harmless.
 
@@ -256,9 +267,11 @@ OSC has no joint-space target, so near singularities or joint limits the joints 
 - [ ] Policy action space: absolute or delta TCP pose, and which rotation representation? The adapter assumes absolute shared-frame poses; deltas are integrated in the source.
 - [ ] Policy chunk size and native rate. If not 20 Hz, the ChunkSource resamples, but training at 20 Hz avoids that.
 - [ ] Inference on this PC or on a separate GPU box? Given the reflex history, prefer a separate box.
-- [ ] Left arm Desk mounting (−51.2 / −10 / −26.6) and payload: confirm they are set.
+- [ ] Left arm Desk mounting (−51.2 / −10 / −26.6) and payload: confirm they are set. (The left arm floated without sag during calibration, so they're at least close.)
 - [ ] PREEMPT_RT kernel on this PC, or accept the `rt_setup/` mitigation plus a load-test gate?
 - [ ] Tracking envelope a, b and acceleration limits: fit from the suite and taper2 logs (a short script).
 - [ ] **[§9]** Which cameras does the policy observe (wrist D405s, head ZED, others), with serials? Needed to install the camera extensions and run `calib_cam.py`.
-- [ ] **[§9]** TCP convention for the policy: fixed closed-finger tip (proposed) or opening-dependent?
-- [ ] **[§9]** Gripper action: binary (RCS default, 50 N / 100 mm/s) or continuous width? This decides what the sim gripper fix has to match.
+- [ ] **[§9]** TCP for the policy: pad centre (154.6 mm, proposed) or fingertip ends (173.3 mm), fixed or opening-dependent?
+- [ ] **[§9]** Gripper action: binary (RCS default, 50 N / 100 mm/s) or continuous width? The sim gripper fix handles both (a binary policy's 0/1 is shaped the same way).
+- [ ] **[§9]** Gripper observation: last command (RCS real binary wrapper) or measured width (sim continuous)? Must match between training and deployment.
+- [ ] **[§9]** Sim object grasp with the stiffer finger servo (kp 1000): grip stability and contact timing vs the real 0.51–0.61 s are unchecked.

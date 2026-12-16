@@ -38,6 +38,8 @@ SETTLE_S = 0.6  # after motion stops
 TIMEOUT_S = 4.0
 DT_REAL = 0.002  # polling period of our loop (the driver polls the gripper at <= 200 Hz)
 DT_SIM = 0.002
+BACKENDS = ("real", "sim", "sim-realistic")
+POLICY_DT = 0.05  # sim --realistic: the shaper ticks at the policy rate
 
 
 class RealGripper:
@@ -67,10 +69,14 @@ class RealGripper:
 
 
 class SimGripper:
-    def __init__(self, arm: str):
+    """realistic: ../sim_gripper.py (width map, servo, and the command shaper ticking at POLICY_DT from
+    each command, as a policy would send it)."""
+
+    def __init__(self, arm: str, realistic: bool = False):
         from config import ARMS, q_home
         from sim_env import get_sim, make_sim_env, reset_arms
-        self.env = make_sim_env()
+        self.realistic = realistic
+        self.env = make_sim_env(realistic_gripper=realistic)
         self.sim = get_sim(self.env)
         reset_arms(self.env, {a: q_home(a) for a in ARMS})
         self.g = self.env.env.envs[arm].get_wrapper_attr("gripper")
@@ -78,12 +84,32 @@ class SimGripper:
         self.cfg = {"seconds_between_callbacks": gc.seconds_between_callbacks, "timestep": self.sim.model.opt.timestep}
         self.steps = max(1, int(round(DT_SIM / self.sim.model.opt.timestep)))
         self.prev = None
+        if realistic:
+            from sim_gripper import DELAY_TICKS, MAX_SPEED_MM_S, GripperShaper
+            self.shaper = GripperShaper(POLICY_DT, w0=float(self.g.get_normalized_width()))
+            self.cfg.update(realistic=True, delay_ticks=DELAY_TICKS, max_speed_mm_s=MAX_SPEED_MM_S)
+            self.cmd_w, self.next_tick = None, None
+
+    def set_cmd(self, w: float):
+        """realistic mode: the policy-tick loop starts at the command."""
+        self.cmd_w, self.next_tick = w, self.now()
+        self._tick()
+
+    def _tick(self):
+        while self.cmd_w is not None and self.now() >= self.next_tick - 1e-9:
+            self.g.set_normalized_width(self.shaper(self.cmd_w))
+            self.next_tick += POLICY_DT
 
     def now(self) -> float:
         return float(self.sim.data.time)
 
     def wait(self, dt: float):
-        self.sim.step(self.steps * max(1, int(round(dt / DT_SIM))))
+        if not self.realistic:
+            self.sim.step(self.steps * max(1, int(round(dt / DT_SIM))))
+            return
+        for _ in range(max(1, int(round(dt / DT_SIM)))):
+            self.sim.step(self.steps)
+            self._tick()
 
     def sample(self) -> dict:
         w = float(self.g.get_normalized_width())
@@ -96,6 +122,9 @@ class SimGripper:
 
 
 def command(g, kind: str, val):
+    if getattr(g, "realistic", False):
+        g.set_cmd({"open": 1.0, "grasp": 0.0}.get(kind, val if val is not None else 1.0))
+        return
     if kind == "open":
         g.g.open()
     elif kind == "grasp":
@@ -149,7 +178,7 @@ def metrics(ev: dict) -> dict:
 
 
 def cmd_measure(args):
-    g = RealGripper(args.arm) if args.backend == "real" else SimGripper(args.arm)
+    g = RealGripper(args.arm) if args.backend == "real" else SimGripper(args.arm, realistic=args.realistic)
     dt = DT_REAL if args.backend == "real" else DT_SIM
     events = []
     try:
@@ -177,7 +206,8 @@ def cmd_measure(args):
     finally:
         g.close()  # (the driver's status thread may print a serial error as the port closes: harmless)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    out = LOGS / f"gripper_{stamp}_{args.backend}_{args.arm}.json"
+    tag = args.backend + ("-realistic" if getattr(args, "realistic", False) else "")
+    out = LOGS / f"gripper_{stamp}_{tag}_{args.arm}.json"
     out.write_text(json.dumps({"arm": args.arm, "backend": args.backend, "cfg": g.cfg, "sequence": SEQ,
                                "events": events}, indent=1, default=float))
     print(f"-> {out}")
@@ -187,9 +217,11 @@ def cmd_compare(args):
     from metrics import REPORT_DIR
     rep = {}
     for arm in ([args.arm] if args.arm else ["right", "left"]):
-        logs = {b: sorted(LOGS.glob(f"gripper_*_{b}_{arm}.json")) for b in ("real", "sim")}
-        if not logs["real"] or not logs["sim"]:
+        logs = {b: sorted(LOGS.glob(f"gripper_*_{b}_{arm}.json")) for b in BACKENDS}
+        logs = {b: v for b, v in logs.items() if v}
+        if "real" not in logs or len(logs) < 2:
             continue
+        bs = list(logs)
         data = {b: json.loads(logs[b][-1].read_text()) for b in logs}
         rows = {}
         for b, d in data.items():
@@ -207,17 +239,18 @@ def cmd_compare(args):
                     m.pop("t_contact_s", None)  # obj_detected is still set from the grasp when the open starts
                 rows.setdefault(key, {}).setdefault(b, []).append(m)
         table = {}
-        print(f"== {arm}: real ({logs['real'][-1].name}) vs sim ({logs['sim'][-1].name}), median over reps")
-        print(f"{'command':24s} | latency s real/sim | t10-90 s real/sim | settle s real/sim | final real/sim")
+        print(f"== {arm}: " + " vs ".join(f"{b} ({logs[b][-1].name})" for b in bs) + ", median over reps")
+        hdr = "/".join(bs)
+        print(f"{'command':28s} | latency s {hdr} | t10-90 s {hdr} | settle s {hdr} | final {hdr}")
         for key, d in rows.items():
             med = lambda b, k: (float(np.median([m[k] for m in d.get(b, []) if m.get(k) is not None]))
                                 if any(m.get(k) is not None for m in d.get(b, [])) else None)
             f = lambda v: "  -  " if v is None else f"{v:5.3f}"
-            table[key] = {k: {b: med(b, k) for b in ("real", "sim")} for k in ("latency_s", "t10_90_s", "t_settle_s", "final", "t_contact_s")}
+            table[key] = {k: {b: med(b, k) for b in bs} for k in ("latency_s", "t10_90_s", "t_settle_s", "final", "t_contact_s")}
             t = table[key]
-            print(f"{key:24s} | {f(t['latency_s']['real'])} / {f(t['latency_s']['sim'])}   | {f(t['t10_90_s']['real'])} / {f(t['t10_90_s']['sim'])}  "
-                  f"| {f(t['t_settle_s']['real'])} / {f(t['t_settle_s']['sim'])}  | {f(t['final']['real'])} / {f(t['final']['sim'])}")
-        rep[arm] = {"real": logs["real"][-1].name, "sim": logs["sim"][-1].name, "table": table}
+            col = lambda k: " / ".join(f(t[k][b]) for b in bs)
+            print(f"{key[:28]:28s} | {col('latency_s')} | {col('t10_90_s')} | {col('t_settle_s')} | {col('final')}")
+        rep[arm] = {**{b: logs[b][-1].name for b in bs}, "table": table}
     (REPORT_DIR / "gripper_compare.json").write_text(json.dumps(rep, indent=1))
     print(f"-> {REPORT_DIR / 'gripper_compare.json'}")
 
@@ -233,6 +266,8 @@ def main():
         p.add_argument("--object", action="store_true")
         p.add_argument("--object-name", default="object")
         p.add_argument("--object-reps", type=int, default=3)
+        if b == "sim":
+            p.add_argument("--realistic", action="store_true", help="../sim_gripper.py model")
     c = sub.add_parser("compare")
     c.add_argument("--arm", choices=["right", "left"])
     a = ap.parse_args()

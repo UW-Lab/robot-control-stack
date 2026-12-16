@@ -298,6 +298,12 @@ What a policy sees is RCS's `GripperWrapper`: binary `grasp()` at 50 N / 100 mm/
   - **What this means:**
     - A binary close takes about **18 policy ticks** (0.9 s) and contacts a mid-size object after **~11 ticks**. Training must see that delay.
     - The sim gripper needs three fixes before training: a ~70 ms dead time, a 100 mm/s rate limit, and a correct width mapping (in RCS `SimGripper` / its MJCF actuator, or in the Isaac backend's gripper).
+- **Sim gripper fix (`sim_gripper.py`, 2026-12-16), MuJoCo only:**
+  - **Width:** RCS's duo config has `min_joint_width = 1.0`, but the pads touch at driver angle 0.824. `apply_gripper_width_map(cfg)` maps normalized width = pad gap / 85 mm at both ends (ctrl 5.7–255, driver 0.0213–0.824); in between the pad gap is linear in the driver angle to within 3 mm.
+  - **Speed:** making the servo stiff with the force limit doing the limiting does not give a rate limit (the finger linkage has almost no inertia; it just got faster and erratic). Instead `GripperShaperWrapper` (outermost gym wrapper) delays each arm's gripper command by 1 policy tick and ramps the target at 105 mm/s. `apply_gripper_servo(env)` sets kp 1000 / kv 32 so the fingers track the ramp.
+  - **Result** (`gripper_test.py sim --realistic` vs real, right arm): latency 56–58 ms (real 56–86), full close t10-90 0.64 s / settle 0.88 s (real 0.66 / 0.87), 0.5 → 0.25 0.17 / 0.27 s (real 0.15 / 0.25), final widths within 0.009.
+  - **Left gripper, real (2026-12-16, `logs/gripper_20261216-021957_real_left.json`):** ~5 % slower than the right (full close t10-90 0.69 s, settle 0.94 s; right 0.66 / 0.87), latency 56–121 ms, widths on target (0.500 / 0.252 / 0.752), a ~40 mm object contacted at 0.55–0.58 s. The shaper now uses one speed for both arms, the configured 100 mm/s: full close settles in 0.91 s in sim, between the two arms. **Training should randomize** the speed (~95–110 mm/s) and the delay (1–2 ticks).
+  - **Not done yet:** a sim object grasp (no objects in the matching scene: grip-force stability with kp 1000 and contact timing are unchecked); the Isaac gripper needs the same model. Observation semantics differ: RCS's real binary wrapper reports the last command as the gripper observation, while the continuous sim reports the measured width. Pick one for training and deployment.
 
 ### 9.3 Both arms under OSC at once (`matching/osc_dual.py`, `osc-dual-v1`)
 

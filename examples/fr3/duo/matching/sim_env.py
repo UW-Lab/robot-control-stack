@@ -20,6 +20,7 @@ from rcs.envs.configs import EmptyWorldFR3Duo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # duo_config.py
 from duo_config import apply_calibrated_mount  # noqa: E402
+from sim_gripper import apply_gripper_servo, apply_gripper_width_map  # noqa: E402
 
 ARMS = ("left", "right")
 FREQUENCY = 20
@@ -63,10 +64,14 @@ class SimMatchConfig:
         return d
 
 
-def make_sim_env(mcfg: SimMatchConfig | None = None):
+def make_sim_env(mcfg: SimMatchConfig | None = None, realistic_gripper: bool = False):
+    """realistic_gripper: sim_gripper width map + stiffer servo (the command shaping is the caller's:
+    sim_gripper.GripperShaper / GripperShaperWrapper)."""
     mcfg = mcfg or SimMatchConfig()
     creator = EmptyWorldFR3Duo()
     cfg = apply_calibrated_mount(creator.config())  # right arm at its calibrated pose (duo_config.py)
+    if realistic_gripper:
+        apply_gripper_width_map(cfg)
     cfg.sim_cfg = SimConfig(async_control=True, realtime=False, frequency=mcfg.frequency)
     cfg.control_mode = ControlMode.JOINTS
     cfg.relative_to = RelativeTo.NONE
@@ -86,6 +91,8 @@ def make_sim_env(mcfg: SimMatchConfig | None = None):
         warnings.simplefilter("ignore", UserWarning)
         env = creator.create_env(cfg)
     env.reset()
+    if realistic_gripper:
+        apply_gripper_servo(env)
     return env
 
 

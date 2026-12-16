@@ -2,203 +2,453 @@
  "right": {
   "real": "gripper_20261216-004650_real_right.json",
   "sim": "gripper_20261216-003810_sim_right.json",
+  "sim-realistic": "gripper_20261216-022113_sim-realistic_right.json",
   "table": {
    "0:open": {
     "latency_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "t10_90_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "t_settle_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "final": {
      "real": 1.0,
-     "sim": 1.0
+     "sim": 1.0,
+     "sim-realistic": 1.0
     },
     "t_contact_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     }
    },
    "1:grasp after open": {
     "latency_s": {
      "real": 0.07211481500416994,
-     "sim": 0.0040000000000000036
+     "sim": 0.0040000000000000036,
+     "sim-realistic": 0.05800000000000005
     },
     "t10_90_s": {
      "real": 0.657387130020652,
-     "sim": 0.2180000000000002
+     "sim": 0.2180000000000002,
+     "sim-realistic": 0.6679999999999469
     },
     "t_settle_s": {
      "real": 0.8714697959949262,
-     "sim": 0.4219999999999906
+     "sim": 0.4219999999999906,
+     "sim-realistic": 0.9099999999999369
     },
     "final": {
      "real": 0.009176470588235295,
-     "sim": 0.17686933773896962
+     "sim": 0.17686933773896962,
+     "sim-realistic": 0.0
     },
     "t_contact_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": 0.0020000000000000018
     }
    },
    "2:open after grasp": {
     "latency_s": {
      "real": 0.07107747404370457,
-     "sim": 0.0019999999999997797
+     "sim": 0.0019999999999997797,
+     "sim-realistic": 0.05599999999999383
     },
     "t10_90_s": {
      "real": 0.6720011479919776,
-     "sim": 0.217999999999976
+     "sim": 0.217999999999976,
+     "sim-realistic": 0.6719999999999264
     },
     "t_settle_s": {
      "real": 0.9027254310203716,
-     "sim": 0.4239999999999533
+     "sim": 0.4239999999999533,
+     "sim-realistic": 0.9059999999999007
     },
     "final": {
      "real": 1.0,
-     "sim": 1.0
+     "sim": 1.0,
+     "sim-realistic": 1.0
     },
     "t_contact_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     }
    },
    "3:width_0.5 after open": {
     "latency_s": {
      "real": 0.07226534403162077,
-     "sim": 0.0039999999999995595
+     "sim": 0.0039999999999995595,
+     "sim-realistic": 0.05799999999999361
     },
     "t10_90_s": {
      "real": 0.318902603990864,
-     "sim": 0.22199999999997555
+     "sim": 0.22199999999997555,
+     "sim-realistic": 0.3379999999999628
     },
     "t_settle_s": {
      "real": 0.456745792995207,
-     "sim": 0.3759999999999586
+     "sim": 0.3759999999999586,
+     "sim-realistic": 0.49799999999994515
     },
     "final": {
      "real": 0.5001176470588236,
-     "sim": 0.58822750507142
+     "sim": 0.58822750507142,
+     "sim-realistic": 0.5010309483249137
     },
     "t_contact_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": 0.0019999999999997797
     }
    },
    "4:width_0.25 after width_0.5": {
     "latency_s": {
      "real": 0.05593565199524164,
-     "sim": 0.005999999999999339
+     "sim": 0.005999999999999339,
+     "sim-realistic": 0.05599999999999383
     },
     "t10_90_s": {
      "real": 0.14484018395887688,
-     "sim": 0.21999999999997577
+     "sim": 0.21999999999997577,
+     "sim-realistic": 0.1879999999999793
     },
     "t_settle_s": {
      "real": 0.24881098000332713,
-     "sim": 0.3059999999999663
+     "sim": 0.3059999999999663,
+     "sim-realistic": 0.2859999999999685
     },
     "final": {
      "real": 0.25235294117647056,
-     "sim": 0.3812257924506471
+     "sim": 0.3812257924506471,
+     "sim-realistic": 0.24993426543361946
     },
     "t_contact_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": 0.0019999999999997797
     }
    },
    "5:width_0.75 after width_0.25": {
     "latency_s": {
      "real": 0.08621917699929327,
-     "sim": 0.0039999999999995595
+     "sim": 0.0039999999999995595,
+     "sim-realistic": 0.05599999999999383
     },
     "t10_90_s": {
      "real": 0.3526067469501868,
-     "sim": 0.21999999999997577
+     "sim": 0.21999999999997577,
+     "sim-realistic": 0.33999999999996255
     },
     "t_settle_s": {
      "real": 0.503821415011771,
-     "sim": 0.3759999999999586
+     "sim": 0.3759999999999586,
+     "sim-realistic": 0.49799999999994515
     },
     "final": {
      "real": 0.7524705882352941,
-     "sim": 0.7952266569312678
+     "sim": 0.7952266569312678,
+     "sim-realistic": 0.7521275821720055
     },
     "t_contact_s": {
      "real": null,
-     "sim": 0.21399999999997643
+     "sim": 0.21399999999997643,
+     "sim-realistic": 0.0019999999999997797
     }
    },
    "6:open after width_0.75": {
     "latency_s": {
      "real": 0.07210373500129208,
-     "sim": 0.005999999999999339
+     "sim": 0.005999999999999339,
+     "sim-realistic": 0.0560000000000187
     },
     "t10_90_s": {
      "real": 0.17721956101013348,
-     "sim": 0.21199999999999708
+     "sim": 0.21199999999999708,
+     "sim-realistic": 0.18400000000006145
     },
     "t_settle_s": {
      "real": 0.2792798139853403,
-     "sim": 0.28600000000001646
+     "sim": 0.28600000000001646,
+     "sim-realistic": 0.27600000000009217
     },
     "final": {
      "real": 1.0,
-     "sim": 1.0
+     "sim": 1.0,
+     "sim-realistic": 1.0
     },
     "t_contact_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     }
    },
    "object_grasp": {
     "latency_s": {
      "real": 0.07232002296950668,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "t10_90_s": {
      "real": 0.3522711209952831,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "t_settle_s": {
      "real": 0.4907324039959349,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "final": {
      "real": 0.468,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "t_contact_s": {
      "real": 0.5196593219880015,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     }
    },
    "object_open": {
     "latency_s": {
      "real": 0.07286218804074451,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "t10_90_s": {
      "real": 0.3641287540085614,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "t_settle_s": {
      "real": 0.5354846580303274,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "final": {
      "real": 1.0,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
     },
     "t_contact_s": {
      "real": null,
-     "sim": null
+     "sim": null,
+     "sim-realistic": null
+    }
+   }
+  }
+ },
+ "left": {
+  "real": "gripper_20261216-021957_real_left.json",
+  "sim-realistic": "gripper_20261216-022115_sim-realistic_left.json",
+  "table": {
+   "0:open": {
+    "latency_s": {
+     "real": null,
+     "sim-realistic": null
+    },
+    "t10_90_s": {
+     "real": null,
+     "sim-realistic": null
+    },
+    "t_settle_s": {
+     "real": null,
+     "sim-realistic": null
+    },
+    "final": {
+     "real": 1.0,
+     "sim-realistic": 1.0
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim-realistic": null
+    }
+   },
+   "1:grasp after open": {
+    "latency_s": {
+     "real": 0.08149837399832904,
+     "sim-realistic": 0.05800000000000005
+    },
+    "t10_90_s": {
+     "real": 0.6883503790013492,
+     "sim-realistic": 0.6679999999999469
+    },
+    "t_settle_s": {
+     "real": 0.938666874950286,
+     "sim-realistic": 0.9099999999999369
+    },
+    "final": {
+     "real": 0.009176470588235295,
+     "sim-realistic": 0.0
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim-realistic": 0.0020000000000000018
+    }
+   },
+   "2:open after grasp": {
+    "latency_s": {
+     "real": 0.0697874590405263,
+     "sim-realistic": 0.05599999999999383
+    },
+    "t10_90_s": {
+     "real": 0.7202062600408681,
+     "sim-realistic": 0.6719999999999264
+    },
+    "t_settle_s": {
+     "real": 0.9669450200162828,
+     "sim-realistic": 0.9059999999999007
+    },
+    "final": {
+     "real": 1.0,
+     "sim-realistic": 1.0
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim-realistic": null
+    }
+   },
+   "3:width_0.5 after open": {
+    "latency_s": {
+     "real": 0.07211613800609484,
+     "sim-realistic": 0.05799999999999361
+    },
+    "t10_90_s": {
+     "real": 0.3516132209915668,
+     "sim-realistic": 0.3379999999999628
+    },
+    "t_settle_s": {
+     "real": 0.48775525199016556,
+     "sim-realistic": 0.49799999999994515
+    },
+    "final": {
+     "real": 0.5001176470588236,
+     "sim-realistic": 0.5010309096792273
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim-realistic": 0.0019999999999997797
+    }
+   },
+   "4:width_0.25 after width_0.5": {
+    "latency_s": {
+     "real": 0.05638359097065404,
+     "sim-realistic": 0.05599999999999383
+    },
+    "t10_90_s": {
+     "real": 0.17624349700054154,
+     "sim-realistic": 0.1879999999999793
+    },
+    "t_settle_s": {
+     "real": 0.2591234580031596,
+     "sim-realistic": 0.2859999999999685
+    },
+    "final": {
+     "real": 0.25235294117647056,
+     "sim-realistic": 0.2499342452056771
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim-realistic": 0.0019999999999997797
+    }
+   },
+   "5:width_0.75 after width_0.25": {
+    "latency_s": {
+     "real": 0.07012747600674629,
+     "sim-realistic": 0.05599999999999383
+    },
+    "t10_90_s": {
+     "real": 0.36814601300284266,
+     "sim-realistic": 0.33999999999996255
+    },
+    "t_settle_s": {
+     "real": 0.517000686028041,
+     "sim-realistic": 0.49799999999994515
+    },
+    "final": {
+     "real": 0.7524705882352941,
+     "sim-realistic": 0.7521276255247848
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim-realistic": 0.0019999999999997797
+    }
+   },
+   "6:open after width_0.75": {
+    "latency_s": {
+     "real": 0.10314886801643297,
+     "sim-realistic": 0.0560000000000187
+    },
+    "t10_90_s": {
+     "real": 0.19258098903810605,
+     "sim-realistic": 0.18400000000006145
+    },
+    "t_settle_s": {
+     "real": 0.327388510981109,
+     "sim-realistic": 0.27600000000009217
+    },
+    "final": {
+     "real": 1.0,
+     "sim-realistic": 1.0
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim-realistic": null
+    }
+   },
+   "object_grasp": {
+    "latency_s": {
+     "real": 0.07925368403084576,
+     "sim-realistic": null
+    },
+    "t10_90_s": {
+     "real": 0.36710573302116245,
+     "sim-realistic": null
+    },
+    "t_settle_s": {
+     "real": 0.5101144800428301,
+     "sim-realistic": null
+    },
+    "final": {
+     "real": 0.468,
+     "sim-realistic": null
+    },
+    "t_contact_s": {
+     "real": 0.55973105202429,
+     "sim-realistic": null
+    }
+   },
+   "object_open": {
+    "latency_s": {
+     "real": 0.12066699896240607,
+     "sim-realistic": null
+    },
+    "t10_90_s": {
+     "real": 0.38279936101753265,
+     "sim-realistic": null
+    },
+    "t_settle_s": {
+     "real": 0.600597022974398,
+     "sim-realistic": null
+    },
+    "final": {
+     "real": 1.0,
+     "sim-realistic": null
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim-realistic": null
     }
    }
   }

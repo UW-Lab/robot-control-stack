@@ -82,9 +82,29 @@ class StateReader:
             self.fault = None
             self.robot.zero_torque_guiding()
             self.floating = True
+        # zero_torque_guiding() only starts a thread: if libfranka refuses the torque loop (reflex or error
+        # state, joints locked, user stop) the error is stored silently and get_state() falls back to
+        # readOnce(), so the arm just holds. The robot mode says whether the loop really runs.
+        from rcs_fr3._core import hw
+        deadline, mode = time.time() + 1.0, None
+        while time.time() < deadline:
+            time.sleep(0.05)
+            mode = self.robot.get_state().robot_state.robot_mode
+            if mode == hw.RobotMode.kMove:
+                break
+        if mode != hw.RobotMode.kMove:
+            with self.lock:
+                self.floating = False
+                try:
+                    self.robot.stop_control_thread()
+                except Exception:  # noqa: BLE001
+                    pass
+            raise RuntimeError(f"{self.arm}: floating did not start, robot mode {mode}. Check Desk (joints unlocked, "
+                               f"FCI active, no error; the external enable/user stop released), run recover_arm.py, retry.")
         self._guard = threading.Thread(target=self._watch, daemon=True)
         self._guard.start()
-        print(f"  {self.arm} arm FLOATING (zero torque + gravity compensation): move it by hand, slowly", flush=True)
+        print(f"  {self.arm} arm FLOATING (zero torque + gravity compensation, robot mode {mode}): move it by hand, "
+              f"slowly", flush=True)
 
     def float_stop(self):
         with self.lock:
@@ -99,6 +119,8 @@ class StateReader:
         print(f"  {self.arm} arm holding (floating off)" + (f"; FAULT: {self.fault}" if self.fault else ""), flush=True)
 
     def _watch(self):
+        from rcs_fr3._core import hw
+        kMove = hw.RobotMode.kMove
         last_t, last_change = None, time.time()
         while self.floating:
             rs = self.robot.get_state().robot_state
@@ -106,6 +128,9 @@ class StateReader:
                 last_t, last_change = rs.time, time.time()
             elif time.time() - last_change > STALE_S:
                 self.fault = "no new robot state: the zero-torque loop stopped (reflex?); run recover_arm.py"
+                break
+            if rs.robot_mode != kMove:
+                self.fault = f"the zero-torque loop stopped (robot mode {rs.robot_mode}; reflex?); run recover_arm.py"
                 break
             dq = np.abs(np.array(rs.dq))
             if dq.max() > MAX_FLOAT_DQ:
