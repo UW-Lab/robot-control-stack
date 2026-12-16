@@ -184,6 +184,13 @@ Sweep (`ns_sweep.py` → `reports/ns_sweep.json`, sim, both arms, home/side, 4 F
 - taper2 joint error (~21–22 mrad) is 2–4× real-real even on the right arm and ~8× between passes 2–3 run back-to-back (2–3 mrad): the high-speed gap is model, not noise → fit round 2 target.
 - Real scatter is larger between pass 1 (early morning) and passes 2–3 (evening, back-to-back) than between 2–3 (e.g. right slow q 7.4/6.2 vs 3.6). Right home taper2 pass 2 is an outlier (q 20–21 mrad vs passes 1 and 3).
 
+**§5.2 fast-motion fit, fit-osc-v2 (2026-12-15, `matching/fit_osc2.py`, `reports/fit_osc2_<arm>.json`, loader `fit_osc2.fit_osc2_cfg(arm)`).** Diagnosis: on taper2 the real arm lags fit-osc-v1 by 10–25 ms on some joints only (right J1/J3/J5/J7, left J2/J4), gains 0.85–1.05 → per-joint inertia/damping, not a transport delay (closed loop ≈ 2 Hz at Kp 150, taper2 tops out at 1.5 Hz). On top of fit-osc-v1: additive armature per joint, additive damping per joint, log torque-rate multiplier (15 params); train = taper2 passes 1–2 (12) + 14 slow guard trajectories, Nelder–Mead 450 evals (~3 h, both arms in parallel). Pass 3 (held out), median p/r/q:
+- right taper2 1.98/10.9/22.2 → **1.13/8.0/15.6** (real-real 1.8/7.3/9.7); slow train 0.96/5.4/8.9 → 0.91/5.2/8.7, slow test 1.11/7.0/11.0 → 1.13/6.5/11.4
+- left taper2 2.01/8.9/20.9 → **0.98/4.8/11.5** (real-real 0.5/2.9/5.6); slow train 1.05/5.3/8.9 → 1.02/5.3/8.0, slow test 1.17/5.9/10.7 → 1.07/6.0/10.6
+- What carries it: more armature. Total over 7 joints right 0.17 → 0.69, left 0.17 → 0.63 kg m²; J3 the largest single contributor on both arms (left J3 0 → 0.215). Resetting any one parameter costs ≤ 1.6 mrad q, so the gain is spread over joints.
+- Not identified: torque rate limit (right → 82 Nm/s, left → 35 kNm/s, i.e. off; resetting either to 300 changes taper2 q by ≤ 0.5 mrad) and several damping values (some driven to 0). Treat these as unconstrained by this data; a clean v2.1 would pin tau_rate at 300 and fit armature (+ damping) only.
+- Remaining taper2 gap ≈ 1.6× (right) and 2× (left) the real pass-to-pass scatter.
+
 ## 3. MuJoCo baseline against real OSC data (no refit)
 
 Score `SimOSCBackend` with the **joint-fit plant, unchanged**, open loop from each run's measured start state. Report per-axis TCP position and orientation RMSE, step static error and overshoot, chirp gain and phase, lag, and nullspace drift, with these rows:
