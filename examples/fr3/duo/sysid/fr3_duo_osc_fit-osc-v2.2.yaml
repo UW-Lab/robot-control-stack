@@ -1,0 +1,164 @@
+model: fit-osc-v2.2
+status: current
+created: '2026-12-16T13:01:23'
+source: "examples/fr3/duo/matching (osc_sysid_plan.md \xA75), reports/fit_tilt_<arm>.json"
+units: 'SI: rad, rad/s, Nm, Nm s/rad, kg m^2, Nm/s, m, kg'
+plant_notes: [Joint plant on top of the rigid-body FR3 + Robotiq 2F-85 + D405 mount model (MuJoCo scene EmptyWorldFR3Duo);
+    armature = reflected rotor inertia added to each dof's diagonal., 'Friction: Coulomb (MuJoCo frictionloss) at ''kinetic''
+    while |dq| >= stick_vel, at ''static'' while |dq| < stick_vel, switched every physics step.', 'bias: constant joint torque
+    added to the plant (gravity-model / torque-sensor offset of the real arm).', 'grav_tilt_rad [about world x, about world
+    y] (v2.2): the plant feels gravity rotated by R = Ry*Rx while the OSC''s model keeps the nominal one; applied as tau =
+    sum over the arm subtree from link1 of m * Jcom^T (R g - g), every physics step. Empty in models without it.', 'Torque
+    path at 1 kHz: tau_cmd -> rate limit (|dtau| <= tau_rate*dt, franka::limitRate) -> clamp.', 'The OSC''s mass matrix is
+    the rigid-body one WITHOUT armature (libfranka''s model has no rotor inertia), plus residual_mass on the diagonal.']
+arms:
+  right:
+    joint_plant:
+      friction_kinetic_nm: [0.947947, 0.867242, 0.751836, 0.875264, 1.064883, 0.449572, 0.529274]
+      friction_static_nm: [0.858206, 0.909712, 0.827981, 0.556785, 1.141329, 0.243437, 0.325157]
+      stick_vel_rad_s: [0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005]
+      damping_nms_rad: [0.0, 0.582502, 1.018706, 0.93071, 0.0, 0.0, 0.112843]
+      armature_kgm2: [0.243949, 0.234596, 0.107868, 0.148169, 0.057017, 0.100353, 0.034967]
+      bias_nm: [0.311201, 0.000565, 0.054024, 0.425016, -0.25983, 0.142615, -0.041191]
+      grav_tilt_rad: [-0.020981, 0.003466]
+    torque_path:
+      rate_hz: 1000
+      tau_rate_nm_s: 300.0
+      tau_lag_cycles: 0
+      torque_limit_nm: [87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0]
+      physics_timestep_s: 0.001
+    joint_controller:
+      kp: [100.0, 100.0, 100.0, 100.0, 75.0, 150.0, 50.0]
+      kd: [20.0, 20.0, 20.0, 20.0, 7.5, 15.0, 5.0]
+      interp: linear 500 Hz ramp per 20 Hz target
+      use: joint-space moves between OSC segments (homing), not the policy
+    osc:
+      config_version: osc-20hz-v3
+      kp_p: [150.0, 150.0, 150.0]
+      kp_r: 250.0
+      policy_rate: 20
+      traj_rate: 500
+      residual_mass: [0.0, 0.0, 0.0, 0.0, 0.1, 0.5, 0.5]
+      nullspace_q: null
+      nullspace_q_mode: osc_start
+      nullspace_kp: 10.0
+      nullspace_kd: 6.324555320336759
+      pos_deadband: 0.0001
+      ori_deadband: 0.005
+      joint_avoidance: true
+      coriolis: true
+      tcp_offset:
+      - [1.0, 0.0, 0.0, 0.0]
+      - [0.0, 1.0, 0.0, 0.0]
+      - [0.0, 0.0, 1.0, 0.0]
+      - [0.0, 0.0, 0.0, 1.0]
+      ctrl_mass_armature: false
+      lambda_mode: decoupled
+    payload:
+      frame: flange (link7 + 0.1070 m along z), at the duo home
+      mass_kg: 1.2037337675390913
+      com_m: [0.014907657312483688, 0.00017592427262965257, 0.04228974429544857]
+      inertia_about_com_kgm2:
+      - [0.0010772331664104938, -6.414368073097918e-06, -0.00020853806008275483]
+      - [-6.414368073097918e-06, 0.001578748646401234, 3.5354046702516506e-07]
+      - [-0.00020853806008275483, 3.5354046702516527e-07, 0.0014122253184433184]
+      gravity_compensated_kg: 1.2037337675390913
+      bodies: [gripperright_base, gripperright_left_driver, gripperright_left_coupler, gripperright_left_spring_link, gripperright_left_follower,
+        gripperright_left_pad, gripperright_right_driver, gripperright_right_coupler, gripperright_right_spring_link, gripperright_right_follower,
+        gripperright_right_pad, right_d405_mount_base, right_wrist_d405]
+    validation_pass3:
+      fast_taper2:
+        fit-osc-v2.1: {p_mm: 1.0, r_mrad: 7.46, q_mrad: 13.53}
+        this: {p_mm: 0.9, r_mrad: 7.89, q_mrad: 11.2}
+      slow_suite_train_split:
+        fit-osc-v2.1: {p_mm: 0.92, r_mrad: 5.2, q_mrad: 8.72}
+        this: {p_mm: 0.98, r_mrad: 5.15, q_mrad: 8.66}
+      slow_suite_test_split:
+        fit-osc-v2.1: {p_mm: 1.1, r_mrad: 6.83, q_mrad: 11.1}
+        this: {p_mm: 1.08, r_mrad: 6.47, q_mrad: 10.85}
+      task_base_taper:
+        fit-osc-v2.1: {p_mm: 1.41, r_mrad: 15.34, q_mrad: 41.39}
+        this: {p_mm: 1.3, r_mrad: 12.05, q_mrad: 21.18}
+      task_base_slow_test:
+        fit-osc-v2.1: {p_mm: 1.34, r_mrad: 17.66, q_mrad: 29.02}
+        this: {p_mm: 1.41, r_mrad: 9.03, q_mrad: 16.87}
+      task_base_slow_train_other:
+        fit-osc-v2.1: {p_mm: 1.25, r_mrad: 10.07, q_mrad: 17.53}
+        this: {p_mm: 1.23, r_mrad: 6.35, q_mrad: 12.89}
+      note: medians p_mm / r_mrad / q_mrad; task_base_* = low_center/low_twist(_hi) runs, osc-20hz-v3; real-vs-real floor
+        there (start-aligned) 0.45-0.62 mm, 2.0-3.7 mrad, 3.1-5.3 mrad
+  left:
+    joint_plant:
+      friction_kinetic_nm: [1.051411, 1.149285, 0.953855, 1.448983, 0.709817, 0.453503, 0.435424]
+      friction_static_nm: [1.285959, 1.139967, 0.97323, 1.442026, 0.525952, 0.252824, 0.32559]
+      stick_vel_rad_s: [0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005]
+      damping_nms_rad: [1.625774, 0.0, 0.682517, 0.018948, 0.0, 0.228742, 0.0]
+      armature_kgm2: [0.022479, 0.11546, 0.20395, 0.160597, 0.062972, 0.030863, 0.043704]
+      bias_nm: [-0.259595, 0.667767, -0.222598, 0.050676, -0.182475, 0.293061, 0.032219]
+      grav_tilt_rad: [0.01792, -0.001783]
+    torque_path:
+      rate_hz: 1000
+      tau_rate_nm_s: 300.0
+      tau_lag_cycles: 0
+      torque_limit_nm: [87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0]
+      physics_timestep_s: 0.001
+    joint_controller:
+      kp: [100.0, 100.0, 100.0, 100.0, 75.0, 150.0, 50.0]
+      kd: [20.0, 20.0, 20.0, 20.0, 7.5, 15.0, 5.0]
+      interp: linear 500 Hz ramp per 20 Hz target
+      use: joint-space moves between OSC segments (homing), not the policy
+    osc:
+      config_version: osc-20hz-v3
+      kp_p: [150.0, 150.0, 150.0]
+      kp_r: 250.0
+      policy_rate: 20
+      traj_rate: 500
+      residual_mass: [0.0, 0.0, 0.0, 0.0, 0.1, 0.5, 0.5]
+      nullspace_q: null
+      nullspace_q_mode: osc_start
+      nullspace_kp: 10.0
+      nullspace_kd: 6.324555320336759
+      pos_deadband: 0.0001
+      ori_deadband: 0.005
+      joint_avoidance: true
+      coriolis: true
+      tcp_offset:
+      - [1.0, 0.0, 0.0, 0.0]
+      - [0.0, 1.0, 0.0, 0.0]
+      - [0.0, 0.0, 1.0, 0.0]
+      - [0.0, 0.0, 0.0, 1.0]
+      ctrl_mass_armature: false
+      lambda_mode: decoupled
+    payload:
+      frame: flange (link7 + 0.1070 m along z), at the duo home
+      mass_kg: 1.2037337675390913
+      com_m: [0.014907657312483644, 0.0001759242752948136, 0.04228974429536029]
+      inertia_about_com_kgm2:
+      - [0.001077233166404153, -6.414368025277613e-06, -0.0002085380600841684]
+      - [-6.414368025277613e-06, 0.001578748646385721, 3.535404350459339e-07]
+      - [-0.00020853806008416838, 3.535404350459336e-07, 0.0014122253184524858]
+      gravity_compensated_kg: 1.2037337675390913
+      bodies: [gripperleft_base, gripperleft_left_driver, gripperleft_left_coupler, gripperleft_left_spring_link, gripperleft_left_follower,
+        gripperleft_left_pad, gripperleft_right_driver, gripperleft_right_coupler, gripperleft_right_spring_link, gripperleft_right_follower,
+        gripperleft_right_pad, left_d405_mount_base, left_wrist_d405]
+    validation_pass3:
+      fast_taper2:
+        fit-osc-v2.1: {p_mm: 0.91, r_mrad: 4.7, q_mrad: 11.47}
+        this: {p_mm: 0.92, r_mrad: 4.15, q_mrad: 9.35}
+      slow_suite_train_split:
+        fit-osc-v2.1: {p_mm: 1.0, r_mrad: 5.33, q_mrad: 7.77}
+        this: {p_mm: 0.97, r_mrad: 5.08, q_mrad: 7.72}
+      slow_suite_test_split:
+        fit-osc-v2.1: {p_mm: 1.08, r_mrad: 5.9, q_mrad: 10.69}
+        this: {p_mm: 1.1, r_mrad: 5.24, q_mrad: 9.52}
+      task_base_taper:
+        fit-osc-v2.1: {p_mm: 1.15, r_mrad: 9.18, q_mrad: 29.12}
+        this: {p_mm: 1.33, r_mrad: 5.98, q_mrad: 10.68}
+      task_base_slow_test:
+        fit-osc-v2.1: {p_mm: 1.91, r_mrad: 10.28, q_mrad: 18.33}
+        this: {p_mm: 2.19, r_mrad: 8.58, q_mrad: 13.69}
+      task_base_slow_train_other:
+        fit-osc-v2.1: {p_mm: 1.94, r_mrad: 8.52, q_mrad: 12.4}
+        this: {p_mm: 1.98, r_mrad: 6.63, q_mrad: 10.7}
+      note: medians p_mm / r_mrad / q_mrad; task_base_* = low_center/low_twist(_hi) runs, osc-20hz-v3; real-vs-real floor
+        there (start-aligned) 0.45-0.62 mm, 2.0-3.7 mrad, 3.1-5.3 mrad
