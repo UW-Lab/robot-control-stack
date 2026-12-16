@@ -43,6 +43,10 @@ class SimMatchConfig:
     damping: list[float] | None = None  # [Nm s/rad], passive joint damping
     armature: list[float] | None = None  # [kg m^2], reflected rotor inertia
     bias: list[float] | None = None  # [Nm], constant joint torque (gravity-model / sensor offset of the real arm)
+    # [rad] (about world x, world y): true gravity = R(grav_tilt) g_model, while the controller (libfranka with
+    # Desk's mount angles) compensates g_model. Applied as the pose-dependent residual sum_b m_b J_b^T (g_true -
+    # g_model) over the arm's subtree (osc_sysid_plan.md §9.4). None: no tilt.
+    grav_tilt: list[float] | None = None
     # --- torque-level control (§9c.1): instead of MuJoCo position actuators, run the real joint
     # controller at 1 kHz: tau = kp (q_d - q) - kv dq on the 500 Hz ramp, then
     # franka::limitRate(tau_rate, tau, tau_J_d) with tau_J_d reported tau_lag cycles late, then the

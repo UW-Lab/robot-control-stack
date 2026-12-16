@@ -351,6 +351,31 @@ fit-osc-v2.x is validated only near home / fwd / side, with the gripper about 45
 - Run the slow suite and taper2 there as a **held-out** pass: score fit-osc-v2.1 against it with `repeat_compare`-style replays. Don't train on it.
 - This doubles as deployment stage 1's task-like replay.
 
+**Status (2026-12-16):**
+- **Bases:** `low_center` (fingertips ~8 cm above the table, pointing down) and `low_twist` (~11 cm, tilted 35°, twisted 67°), right recorded (floating), left mirrored. `task_bases.py lift` adds `*_hi` copies 20 cm higher (same orientation, IK near the original q): the fast ft_taper2 sweeps (±7–12 cm) don't fit at the low bases (all 32 dropped: table clearance 0–5 cm, dq ratio up to 0.83); at `*_hi` 20 / 19 of 32 pass (only the v0.75 variants dropped, for speed).
+- **Slow pass done** under `osc-20hz-v3` (42 trajectories per arm; right resumed once after a communication reflex). `taskbase_compare.py`, median p mm / r mrad / q mrad:
+
+  | Arm, split | v2.1 at home/fwd/side (pass 3) | fit-osc-v1, task bases | v2.1, task bases |
+  |---|---|---|---|
+  | right, train | 0.92 / 5.2 / 8.7 | 1.22 / 6.6 / 14.6 | 1.19 / 8.0 / 14.5 |
+  | right, test (steps_l, multi) | 1.10 / 6.8 / 11.1 | 1.38 / 17.8 / 27.6 | 1.34 / 17.7 / 29.0 |
+  | left, train | 1.00 / 5.3 / 7.8 | 1.72 / 8.3 / 11.7 | 1.68 / 8.3 / 11.0 |
+  | left, test | 1.08 / 5.9 / 10.7 | 1.93 / 10.5 / 17.1 | 1.91 / 10.3 / 18.3 |
+
+  Worse than at home, v1 ≈ v2.1. The errors start small and grow during each run: mostly J1/J3 in opposite directions (elbow self-motion, 30–45 mrad), plus right J5 (up to 36 mrad) and TCP rotation 20–40 mrad at the end of the worst runs (`low_twist_rot_z_steps_l`, `*_multi`, `*_rot_chirp`). Consistent with friction deciding where the posture settles (nullspace 10 Nm/rad vs ~1 Nm friction = ±0.1 rad band), but the real-vs-real floor at these bases is unknown.
+- **Repeats + fast pass done (2026-12-16):** 18 repeats per arm, ft_taper2 at `*_hi` (20 right / 19 left), all clean.
+  - **Real repeats very closely:** after removing the 1–5 mm / 3–19 mrad start offset (where the joint settle left the arm; the replay starts from the measured q, so the model doesn't pay it), real-vs-real is 0.45–0.62 mm / 2.0–3.7 / 3.1–5.3 mrad. v2.1 at the task bases: 1.2–2.3 mm / 9–27 / 14–51 mrad, i.e. a systematic model error, not noise.
+  - **Cause: the constant bias torque from the joint fit.** In motion the sim elbow drifts 25–35 mrad (J1/J3 opposite) in the direction of the bias (right +0.16 / −0.41 Nm, left −0.17 / +0.18 Nm on J1 / J3); the real arm drifts less or the other way. Zeroing the J1/J3 bias (`matching/bias_ab.py` → `reports/bias_ab.json`), median joint RMSE mrad:
+
+    | | task slow | task taper2 | home/fwd/side pass 3 slow | pass 3 taper2 |
+    |---|---|---|---|---|
+    | right v2.1 / J1J3 bias 0 | 21.0 / 10.1 | 41.4 / 13.8 | 10.0 / 21.2 | 13.5 / 35.0 |
+    | left v2.1 / J1J3 bias 0 | 14.1 / 11.3 | 30.8 / 11.5 | 8.3 / 10.8 | 11.5 / 19.1 |
+
+    The bias is right near home and wrong at the task bases: the real torque error depends on the pose.
+  - **Candidate: gravity direction.** A 1.4° tilt of gravity (the calibrated right base is 1.4° off the CAD mount that Desk's gravity compensation uses) gives 0.2–0.8 Nm on J1–J4, the size of the fitted bias, and it changes strongly between home and the task bases (tilt about world x: J1 −0.09 Nm at home, −0.66 at `low_center`). The 2026-12-14 payload fit (§3) only tried payload mass/CoM on near-home static holds, not a mount tilt.
+  - **Next:** replace the constant bias by a gravity-direction error (2 angles per arm) + a smaller constant, fit on home passes 1–2 + part of the task bases, hold out pass 3 and the rest. Updating Desk's mount to the calibration is the alternative fix on the robot, but would invalidate the existing logs' plant.
+
 ### 9.5 Not covered yet (in `osc_deploy_plan.md` or later)
 
 - **Contact:** a push test against a fixed surface, comparing real `tau_J` / `O_F_ext_hat_K` with sim at the same penetration.

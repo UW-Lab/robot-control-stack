@@ -125,11 +125,32 @@ class SimBackend:
             m.opt.timestep = ts
 
     def stick_slip(self):
-        """Before each physics step: static friction level for the joints that are (nearly) stopped."""
+        """Before each physics step: static friction level for the joints that are (nearly) stopped, and the
+        pose-dependent gravity residual of grav_tilt (from the last step's kinematics)."""
+        if getattr(self, "_dg", None) is not None:
+            import mujoco
+            m, d = self.sim.model, self.sim.data
+            mujoco.mj_jacSubtreeCom(m, d, self._jac, self._root)
+            d.qfrc_applied[self._dadr] = self._bias0 + self._msub * (self._jac[:, self._dadr].T @ self._dg)
         if self.mcfg.static_ratio is None:
             return
         dq = self.sim.data.qvel[self._dadr]
         self.sim.model.dof_frictionloss[self._dadr] = np.where(np.abs(dq) < self.stick_vel, self.f_stat, self.f_kin)
+
+    def _setup_tilt(self):
+        m = self.sim.model
+        self._dg = None
+        if self.mcfg.grav_tilt is None or not np.any(self.mcfg.grav_tilt):
+            return
+        tx, ty = map(float, self.mcfg.grav_tilt)
+        cx, sx, cy, sy = np.cos(tx), np.sin(tx), np.cos(ty), np.sin(ty)
+        R = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+        g0 = m.opt.gravity.copy()
+        self._dg = R @ g0 - g0
+        self._root = m.body(f"robot{self.arm}_fr3_link1").id  # everything moved by joint 1
+        self._msub = float(m.body_subtreemass[self._root])
+        self._jac = np.zeros((3, m.nv))
+        self._bias0 = np.asarray(self.mcfg.bias, float) if self.mcfg.bias is not None else np.zeros(7)
 
     def reset(self, q0: np.ndarray):
         reset_arms(self.env, {self.arm: q0, self.other: q_home(self.other)})
@@ -138,6 +159,7 @@ class SimBackend:
         _, _, self.aids_other = arm_joint_ids(m, self.other)
         if self.mcfg.bias is not None:
             d.qfrc_applied[self.dadr] = np.asarray(self.mcfg.bias, dtype=float)
+        self._setup_tilt()
         self.goal = np.array(q0, dtype=float)
         self.n_sub = int(round(1.0 / self.mcfg.frequency / m.opt.timestep))
         self.qadr = arm_joint_ids(m, self.arm)[0]

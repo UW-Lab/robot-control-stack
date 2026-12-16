@@ -77,6 +77,45 @@ def cmd_record(a):
     print(f"-> {FILE}")
 
 
+def cmd_lift(a):
+    """Copy a base with the flange raised by dz in world z (same orientation), via IK near the original q.
+    For the fast ft_taper2 profiles, whose ~+-10 cm sweeps don't fit ~8 cm above the table."""
+    import rcs
+    from backends import Checker
+    from calib import sim_bases
+    from config import q_home
+    fr3 = rcs.ROBOTS[rcs.common.RobotType.FR3]
+    sb = sim_bases()
+    d = load()
+    new = a.out or f"{a.name}_hi"
+    for arm in (["right", "left"] if a.arm == "both" else [a.arm]):
+        if a.name not in d.get(arm, {}):
+            print(f"{arm}: no base {a.name}")
+            continue
+        q0 = np.asarray(d[arm][a.name]["q"], float)
+        pin = rcs.common.Pin(fr3.mjcf_model_path, fr3.attachment_site, nullspace_q=q0, nullspace_gain=1.0,
+                             joint_limits=fr3.joint_limits)
+        Tw = sb[arm] @ np.asarray(pin.forward(q0).pose_matrix())
+        Tw[2, 3] += a.dz
+        Tb = np.linalg.inv(sb[arm]) @ Tw
+        q = pin.inverse(rcs.common.Pose(pose_matrix=Tb), q0)
+        if q is None:
+            print(f"{arm} {new}: IK failed")
+            continue
+        q = np.asarray(q, float)
+        err = np.linalg.norm(np.asarray(pin.forward(q).pose_matrix())[:3, 3] - Tb[:3, 3]) * 1e3
+        chk = Checker(arm)
+        ok, msg = chk.pose_ok(q, 0.05)
+        pok, pmsg = chk.path_ok(q_home(arm), q) if ok else (False, "")
+        chk.close()
+        print(f"{arm} {new}: q {np.array2string(q, precision=3)} (max |dq| from {a.name} {np.abs(q - q0).max():.2f} rad, "
+              f"IK err {err:.2f} mm)  {'OK' if ok and pok else 'NOT OK'}: {msg}; path from home: {pmsg}")
+        d[arm][new] = {"q": q.tolist(), "source": f"lift of {a.name} by {a.dz} m (world z)", "flange_in_base": Tb.tolist(),
+                       "note": a.note}
+    FILE.write_text(json.dumps(d, indent=1))
+    print(f"-> {FILE}")
+
+
 def cmd_list(_):
     for arm, bs in load().items():
         for n, v in bs.items():
@@ -92,8 +131,14 @@ def main():
     r.add_argument("--mirror", action="store_true")
     r.add_argument("--note", default="")
     sub.add_parser("list")
+    lf = sub.add_parser("lift")
+    lf.add_argument("--name", required=True)
+    lf.add_argument("--arm", choices=["right", "left", "both"], default="both")
+    lf.add_argument("--dz", type=float, default=0.20)
+    lf.add_argument("--out", default=None, help="new base name (default <name>_hi)")
+    lf.add_argument("--note", default="")
     a = ap.parse_args()
-    {"record": cmd_record, "list": cmd_list}[a.cmd](a)
+    {"record": cmd_record, "list": cmd_list, "lift": cmd_lift}[a.cmd](a)
 
 
 if __name__ == "__main__":
