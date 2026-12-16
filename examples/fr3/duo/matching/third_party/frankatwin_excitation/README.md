@@ -1,0 +1,1 @@
+Vendored from https://github.com/tsrobcvai/frankatwin, commit acf1600, files python/frankatwin/excitation/{chirp,multiband}.py, unmodified. Apache-2.0: see LICENSE and NOTICE. Used by ../../ft_profiles.py.

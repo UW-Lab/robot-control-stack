@@ -1,0 +1,4441 @@
+{
+ "meta": {
+  "config_version": "osc-20hz-v2",
+  "arm": "both",
+  "backend": "ft-predict",
+  "control_mode": "CARTESIAN (flange pose, base frame)",
+  "osc": {
+   "async_control": true,
+   "policy_rate": 20,
+   "blocking_move_on_start": false,
+   "kp_p": [
+    150.0,
+    150.0,
+    150.0
+   ],
+   "kp_r": 250.0,
+   "nullspace_q": "FR3_DUO_<ARM> home",
+   "nullspace_kp": 10.0,
+   "nullspace_kd": 6.324555320336759,
+   "tcp_offset": "identity",
+   "torque_limit": [
+    87.0,
+    87.0,
+    87.0,
+    87.0,
+    12.0,
+    12.0,
+    12.0
+   ],
+   "allow_high_collision": false,
+   "ignore_realtime": true
+  },
+  "freq": 20,
+  "real": null,
+  "desk": null,
+  "sim": null,
+  "rcs_version": "0.7.4",
+  "rcs_commit": "d1235d4cd35701987b7fb5296b65a79a39489e10",
+  "rcs_dirty_files": [
+   "M extensions/rcs_fr3/src/hw/Franka.cpp",
+   " M extensions/rcs_fr3/src/hw/Franka.h",
+   " M extensions/rcs_fr3/src/pybind/rcs.cpp",
+   " M extensions/rcs_fr3/src/rcs_fr3/_core/hw/__init__.pyi",
+   " M extensions/rcs_fr3/src/rcs_fr3/configs.py"
+  ],
+  "rcs_diff_sha256": "5bb368299966",
+  "matching_code_sha256": {
+   "backends.py": "8f9ebb5563cb",
+   "check_sim_prereqs.py": "0c1ced977cf6",
+   "config.py": "6591203e6180",
+   "desk_payload.py": "d7a97c467a73",
+   "dual.py": "1a5e762973f3",
+   "fit.py": "d1de3bc34163",
+   "fit_stiction.py": "98094db4bcd4",
+   "ft_predict.py": "bed20d944a0a",
+   "ft_profiles.py": "9122770967ae",
+   "home_arm.py": "cbb7dbf05775",
+   "kinematics_check.py": "74b1f7759737",
+   "mass_compare.py": "ba6a98953636",
+   "metrics.py": "827335bc9834",
+   "ns_sweep.py": "0ef2cbce21d3",
+   "osc.py": "14a35f6c114d",
+   "osc_compare.py": "ffa45d1a9996",
+   "osc_hold.py": "13ef8e6d5a26",
+   "osc_reps.py": "2168c85ab136",
+   "osc_runner.py": "8c6f441964bc",
+   "osc_sim_check.py": "a55d58b46d56",
+   "osc_suite.py": "39a6535f498c",
+   "osc_suite_compare.py": "59fee36795b0",
+   "payload_fit.py": "9e06cccfc108",
+   "ratelag_probe.py": "3470e6ca2599",
+   "rcs_native_check.py": "c66a41bbc57d",
+   "read_real_payload.py": "50cf5aad7820",
+   "recover_arm.py": "008082127bfe",
+   "sim_env.py": "0f7a1468c98c",
+   "suite.py": "65b3bb37d3a2",
+   "two_sided_hold.py": "f524650b178f"
+  },
+  "host": "threepio",
+  "kernel": "6.8.0-149-generic",
+  "rlimit_rtprio": 99,
+  "pid": 446824
+ },
+ "gate": {
+  "max_tcp_speed": 0.15,
+  "max_dq_ratio": 0.25,
+  "min_clearance_m": 0.05
+ },
+ "caps": {
+  "pos_err": 0.05,
+  "rot_err": 0.3,
+  "tcp_speed": 0.25,
+  "dq_ratio": 0.5,
+  "q_drift": 0.5
+ },
+ "tau_clamp": [
+  87.0,
+  87.0,
+  87.0,
+  87.0,
+  12.0,
+  12.0,
+  12.0
+ ],
+ "results": {
+  "right/home_ft_taper_lo1_v0.3": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.961585417655675,
+   "ref_peak_speed_m_s": 0.2999999999999999,
+   "ref_peak_ang_rate_rad_s": 1.1099439041394326,
+   "pred_pos_err": 0.049762737949646405,
+   "pred_rot_err": 0.21891894388720592,
+   "pred_tcp_speed": 0.24283036635360286,
+   "pred_dq_ratio": 0.3179387012504301,
+   "pred_q_drift": 0.22470124928653312,
+   "min_clearance_m": 0.13142383574900823,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.243",
+    "dq ratio 0.32"
+   ],
+   "tau_peak_Nm": [
+    2.96,
+    6.11,
+    2.45,
+    2.9,
+    1.31,
+    0.84,
+    0.66
+   ],
+   "tau_peak_frac_clamp": 0.10908691955618055,
+   "tau_raw_peak_Nm": [
+    3.05,
+    6.25,
+    2.47,
+    3.41,
+    1.37,
+    0.85,
+    0.76
+   ],
+   "rate_limited_frac": 0.01309090909090909,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6346523962601753,
+   "dq_rms": [
+    0.124,
+    0.306,
+    0.208,
+    0.196,
+    0.363,
+    0.277,
+    0.304
+   ],
+   "ref_max_dp_m": 0.07158305446741098,
+   "band": "lo1",
+   "v_ref": 0.3
+  },
+  "right/home_ft_taper_lo1_v0.45": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 1.4423781264835125,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.664915856209149,
+   "pred_pos_err": 0.07241850122336342,
+   "pred_rot_err": 0.317590378679404,
+   "pred_tcp_speed": 0.3713885217477906,
+   "pred_dq_ratio": 0.503035764326619,
+   "pred_q_drift": 0.37537922853531125,
+   "min_clearance_m": 0.13101755202019946,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.371",
+    "dq ratio 0.50"
+   ],
+   "tau_peak_Nm": [
+    4.17,
+    8.82,
+    3.08,
+    4.66,
+    1.44,
+    1.11,
+    0.8
+   ],
+   "tau_peak_frac_clamp": 0.11966013093636911,
+   "tau_raw_peak_Nm": [
+    4.19,
+    8.96,
+    3.15,
+    5.02,
+    1.51,
+    1.11,
+    0.81
+   ],
+   "rate_limited_frac": 0.02263636363636364,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 1.0169266688525258,
+   "dq_rms": [
+    0.217,
+    0.47,
+    0.36,
+    0.321,
+    0.605,
+    0.459,
+    0.495
+   ],
+   "ref_max_dp_m": 0.10737458170111648,
+   "band": "lo1",
+   "v_ref": 0.45
+  },
+  "right/home_ft_taper_lo1_v0.6": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 1.92317083531135,
+   "ref_peak_speed_m_s": 0.5999999999999998,
+   "ref_peak_ang_rate_rad_s": 2.2198878082788656,
+   "pred_pos_err": 0.09741727894402148,
+   "pred_rot_err": 0.41781760126686823,
+   "pred_tcp_speed": 0.49924218383076263,
+   "pred_dq_ratio": 0.7000670473929435,
+   "pred_q_drift": 0.5332092695376331,
+   "min_clearance_m": 0.1307654736322804,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.499",
+    "dq ratio 0.70"
+   ],
+   "tau_peak_Nm": [
+    5.71,
+    11.51,
+    3.88,
+    6.45,
+    1.61,
+    1.37,
+    1.02
+   ],
+   "tau_peak_frac_clamp": 0.1340773835050946,
+   "tau_raw_peak_Nm": [
+    5.85,
+    11.65,
+    3.97,
+    6.74,
+    1.63,
+    1.39,
+    1.03
+   ],
+   "rate_limited_frac": 0.0731818181818182,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "pred_ang_rate": 1.4005938933732442,
+   "dq_rms": [
+    0.313,
+    0.641,
+    0.515,
+    0.45,
+    0.854,
+    0.65,
+    0.695
+   ],
+   "ref_max_dp_m": 0.14316610893482196,
+   "band": "lo1",
+   "v_ref": 0.6
+  },
+  "right/home_ft_taper_lo05_v0.3": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.4605903051539601,
+   "ref_peak_speed_m_s": 0.3,
+   "ref_peak_ang_rate_rad_s": 1.1073763921388566,
+   "pred_pos_err": 0.0383374079406435,
+   "pred_rot_err": 0.172333669604497,
+   "pred_tcp_speed": 0.1824988663686177,
+   "pred_dq_ratio": 0.23332855988947393,
+   "pred_q_drift": 0.15024462085998347,
+   "min_clearance_m": 0.13185243835035534,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.182"
+   ],
+   "tau_peak_Nm": [
+    2.91,
+    6.04,
+    2.08,
+    2.86,
+    1.25,
+    0.68,
+    0.62
+   ],
+   "tau_peak_frac_clamp": 0.10404051260573406,
+   "tau_raw_peak_Nm": [
+    3.01,
+    6.17,
+    2.11,
+    3.38,
+    1.29,
+    0.69,
+    0.88
+   ],
+   "rate_limited_frac": 0.014818181818181817,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.4198447446121886,
+   "dq_rms": [
+    0.088,
+    0.247,
+    0.151,
+    0.147,
+    0.263,
+    0.204,
+    0.229
+   ],
+   "ref_max_dp_m": 0.048566178191629804,
+   "band": "lo05",
+   "v_ref": 0.3
+  },
+  "right/home_ft_taper_lo05_v0.45": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.6908854577309401,
+   "ref_peak_speed_m_s": 0.45000000000000007,
+   "ref_peak_ang_rate_rad_s": 1.6610645882082853,
+   "pred_pos_err": 0.05571545455905942,
+   "pred_rot_err": 0.24730724566333664,
+   "pred_tcp_speed": 0.28013817396243545,
+   "pred_dq_ratio": 0.36597750029975656,
+   "pred_q_drift": 0.25600601258010447,
+   "min_clearance_m": 0.13143523329762208,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.280",
+    "dq ratio 0.37"
+   ],
+   "tau_peak_Nm": [
+    3.85,
+    8.66,
+    2.8,
+    4.6,
+    1.36,
+    0.82,
+    0.68
+   ],
+   "tau_peak_frac_clamp": 0.11332413358025407,
+   "tau_raw_peak_Nm": [
+    3.98,
+    8.83,
+    2.84,
+    4.99,
+    1.4,
+    0.82,
+    0.89
+   ],
+   "rate_limited_frac": 0.01954545454545455,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "rot_err"
+   ],
+   "pred_ang_rate": 0.6829695874213162,
+   "dq_rms": [
+    0.163,
+    0.38,
+    0.273,
+    0.247,
+    0.456,
+    0.343,
+    0.379
+   ],
+   "ref_max_dp_m": 0.0728492672874447,
+   "band": "lo05",
+   "v_ref": 0.45
+  },
+  "right/home_ft_taper_lo05_v0.6": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.9211806103079202,
+   "ref_peak_speed_m_s": 0.6,
+   "ref_peak_ang_rate_rad_s": 2.2147527842777133,
+   "pred_pos_err": 0.07435961613151858,
+   "pred_rot_err": 0.3227697878018015,
+   "pred_tcp_speed": 0.3781545642401078,
+   "pred_dq_ratio": 0.507461629840028,
+   "pred_q_drift": 0.36832273983993935,
+   "min_clearance_m": 0.13115194742637304,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.378",
+    "dq ratio 0.51"
+   ],
+   "tau_peak_Nm": [
+    5.06,
+    11.31,
+    3.6,
+    6.36,
+    1.46,
+    0.99,
+    0.8
+   ],
+   "tau_peak_frac_clamp": 0.1299791014542615,
+   "tau_raw_peak_Nm": [
+    5.19,
+    11.46,
+    3.65,
+    6.61,
+    1.51,
+    1.01,
+    0.87
+   ],
+   "rate_limited_frac": 0.045363636363636356,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 0.954179478184295,
+   "dq_rms": [
+    0.24,
+    0.516,
+    0.399,
+    0.349,
+    0.652,
+    0.488,
+    0.534
+   ],
+   "ref_max_dp_m": 0.09713235638325961,
+   "band": "lo05",
+   "v_ref": 0.6
+  },
+  "right/home_ft_taper_hi1_v0.3": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.415849585086923,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.1125483812568453,
+   "pred_pos_err": 0.037571079232009245,
+   "pred_rot_err": 0.1368827441377081,
+   "pred_tcp_speed": 0.16731273107784875,
+   "pred_dq_ratio": 0.19475552244176098,
+   "pred_q_drift": 0.05804357056500853,
+   "min_clearance_m": 0.1322986147450182,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.167"
+   ],
+   "tau_peak_Nm": [
+    2.97,
+    6.21,
+    2.08,
+    2.99,
+    1.23,
+    0.64,
+    0.58
+   ],
+   "tau_peak_frac_clamp": 0.1027327072234435,
+   "tau_raw_peak_Nm": [
+    3.04,
+    6.26,
+    2.09,
+    3.5,
+    1.23,
+    0.64,
+    0.74
+   ],
+   "rate_limited_frac": 0.047999999999999994,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.30992685321474955,
+   "dq_rms": [
+    0.041,
+    0.174,
+    0.082,
+    0.084,
+    0.127,
+    0.116,
+    0.12
+   ],
+   "ref_max_dp_m": 0.03367509036104551,
+   "band": "hi1",
+   "v_ref": 0.3
+  },
+  "right/home_ft_taper_hi1_v0.45": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.6237743776303846,
+   "ref_peak_speed_m_s": 0.4499999999999999,
+   "ref_peak_ang_rate_rad_s": 1.668822571885268,
+   "pred_pos_err": 0.0550149850468506,
+   "pred_rot_err": 0.1992118205810925,
+   "pred_tcp_speed": 0.26151805381589843,
+   "pred_dq_ratio": 0.3118096538041773,
+   "pred_q_drift": 0.10418750793555942,
+   "min_clearance_m": 0.13200522934495387,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.262",
+    "dq ratio 0.31"
+   ],
+   "tau_peak_Nm": [
+    4.01,
+    9.09,
+    2.87,
+    4.78,
+    1.32,
+    0.63,
+    0.64
+   ],
+   "tau_peak_frac_clamp": 0.10972789750806267,
+   "tau_raw_peak_Nm": [
+    4.03,
+    9.14,
+    2.9,
+    5.24,
+    1.32,
+    0.79,
+    0.82
+   ],
+   "rate_limited_frac": 0.05390909090909091,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.5139883220060678,
+   "dq_rms": [
+    0.091,
+    0.277,
+    0.166,
+    0.151,
+    0.252,
+    0.199,
+    0.216
+   ],
+   "ref_max_dp_m": 0.050512635541568277,
+   "band": "hi1",
+   "v_ref": 0.45
+  },
+  "right/home_ft_taper_hi1_v0.6": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.831699170173846,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.2250967625136897,
+   "pred_pos_err": 0.07234892156642446,
+   "pred_rot_err": 0.26104329697900364,
+   "pred_tcp_speed": 0.3545090756050332,
+   "pred_dq_ratio": 0.43348112403770933,
+   "pred_q_drift": 0.1521987191139771,
+   "min_clearance_m": 0.1317657658365894,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.355",
+    "dq ratio 0.43"
+   ],
+   "tau_peak_Nm": [
+    5.03,
+    11.98,
+    3.76,
+    6.65,
+    1.41,
+    0.61,
+    0.7
+   ],
+   "tau_peak_frac_clamp": 0.13772259233343026,
+   "tau_raw_peak_Nm": [
+    5.17,
+    12.04,
+    3.79,
+    7.04,
+    1.41,
+    0.96,
+    0.72
+   ],
+   "rate_limited_frac": 0.1459090909090909,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 0.7298190869416034,
+   "dq_rms": [
+    0.146,
+    0.381,
+    0.257,
+    0.22,
+    0.38,
+    0.283,
+    0.317
+   ],
+   "ref_max_dp_m": 0.06735018072209102,
+   "band": "hi1",
+   "v_ref": 0.6
+  },
+  "right/home_ft_taper_hi05_v0.3": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.21675576092554288,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.0868524078816972,
+   "pred_pos_err": 0.027687851065472873,
+   "pred_rot_err": 0.10014404960299869,
+   "pred_tcp_speed": 0.11338241999994582,
+   "pred_dq_ratio": 0.13623000728133244,
+   "pred_q_drift": 0.038859606575845196,
+   "min_clearance_m": 0.1325094189087461,
+   "gate_ok": true,
+   "gate_why": [],
+   "tau_peak_Nm": [
+    2.65,
+    5.44,
+    1.88,
+    2.67,
+    1.18,
+    0.66,
+    0.56
+   ],
+   "tau_peak_frac_clamp": 0.0981114398432381,
+   "tau_raw_peak_Nm": [
+    2.66,
+    5.74,
+    1.88,
+    2.9,
+    1.18,
+    0.68,
+    0.72
+   ],
+   "rate_limited_frac": 0.04436363636363637,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.20460251688178702,
+   "dq_rms": [
+    0.021,
+    0.133,
+    0.05,
+    0.057,
+    0.071,
+    0.082,
+    0.078
+   ],
+   "ref_max_dp_m": 0.023588134352332556,
+   "band": "hi05",
+   "v_ref": 0.3
+  },
+  "right/home_ft_taper_hi05_v0.45": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.32513364138831435,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.6302786118225456,
+   "pred_pos_err": 0.04029404322990805,
+   "pred_rot_err": 0.14609963709064872,
+   "pred_tcp_speed": 0.18171070800541617,
+   "pred_dq_ratio": 0.22082360177655072,
+   "pred_q_drift": 0.06526633836662354,
+   "min_clearance_m": 0.13227909973789076,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.182"
+   ],
+   "tau_peak_Nm": [
+    3.6,
+    7.91,
+    2.48,
+    4.32,
+    1.25,
+    0.63,
+    0.6
+   ],
+   "tau_peak_frac_clamp": 0.10455478727813455,
+   "tau_raw_peak_Nm": [
+    3.61,
+    8.01,
+    2.48,
+    4.54,
+    1.25,
+    0.66,
+    0.67
+   ],
+   "rate_limited_frac": 0.04945454545454546,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.34335804335402714,
+   "dq_rms": [
+    0.056,
+    0.215,
+    0.111,
+    0.108,
+    0.168,
+    0.145,
+    0.15
+   ],
+   "ref_max_dp_m": 0.03538220152849884,
+   "band": "hi05",
+   "v_ref": 0.45
+  },
+  "right/home_ft_taper_hi05_v0.6": {
+   "arm": "right",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.43351152185108577,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.1737048157633945,
+   "pred_pos_err": 0.052833496108124794,
+   "pred_rot_err": 0.19103202372082953,
+   "pred_tcp_speed": 0.24937176581040835,
+   "pred_dq_ratio": 0.307971712486326,
+   "pred_q_drift": 0.09506970462105624,
+   "min_clearance_m": 0.1320682285983732,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.249",
+    "dq ratio 0.31"
+   ],
+   "tau_peak_Nm": [
+    4.48,
+    10.83,
+    3.23,
+    5.93,
+    1.31,
+    0.6,
+    0.63
+   ],
+   "tau_peak_frac_clamp": 0.12453515650895934,
+   "tau_raw_peak_Nm": [
+    4.55,
+    10.92,
+    3.23,
+    6.27,
+    1.31,
+    0.88,
+    0.74
+   ],
+   "rate_limited_frac": 0.10227272727272728,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.49100239655330224,
+   "dq_rms": [
+    0.099,
+    0.299,
+    0.181,
+    0.161,
+    0.269,
+    0.209,
+    0.228
+   ],
+   "ref_max_dp_m": 0.04717626870466511,
+   "band": "hi05",
+   "v_ref": 0.6
+  },
+  "right/fwd_ft_taper_lo1_v0.3": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.961585417655675,
+   "ref_peak_speed_m_s": 0.2999999999999999,
+   "ref_peak_ang_rate_rad_s": 1.1099439041394326,
+   "pred_pos_err": 0.04993393419339461,
+   "pred_rot_err": 0.22322698905100546,
+   "pred_tcp_speed": 0.24480137764120574,
+   "pred_dq_ratio": 0.24387485872931386,
+   "pred_q_drift": 0.22379728568254087,
+   "min_clearance_m": 0.13241946083297532,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.245"
+   ],
+   "tau_peak_Nm": [
+    3.17,
+    6.51,
+    2.41,
+    3.01,
+    1.27,
+    0.79,
+    0.63
+   ],
+   "tau_peak_frac_clamp": 0.10620432704572504,
+   "tau_raw_peak_Nm": [
+    3.27,
+    6.66,
+    2.47,
+    3.45,
+    1.34,
+    0.8,
+    0.7
+   ],
+   "rate_limited_frac": 0.02209090909090909,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6574047960691044,
+   "dq_rms": [
+    0.055,
+    0.278,
+    0.152,
+    0.2,
+    0.374,
+    0.272,
+    0.238
+   ],
+   "ref_max_dp_m": 0.07158305446741098,
+   "band": "lo1",
+   "v_ref": 0.3
+  },
+  "right/fwd_ft_taper_lo1_v0.45": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 1.4423781264835125,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.664915856209149,
+   "pred_pos_err": 0.0721171596540106,
+   "pred_rot_err": 0.3195761440822634,
+   "pred_tcp_speed": 0.37673725423456517,
+   "pred_dq_ratio": 0.38647052582591407,
+   "pred_q_drift": 0.36464584357817453,
+   "min_clearance_m": 0.1318020466374658,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.377",
+    "dq ratio 0.39"
+   ],
+   "tau_peak_Nm": [
+    4.23,
+    9.55,
+    3.04,
+    5.12,
+    1.41,
+    1.03,
+    0.72
+   ],
+   "tau_peak_frac_clamp": 0.11723233737467902,
+   "tau_raw_peak_Nm": [
+    4.37,
+    9.79,
+    3.11,
+    5.31,
+    1.5,
+    1.15,
+    0.8
+   ],
+   "rate_limited_frac": 0.021454545454545452,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "pred_ang_rate": 1.0402468907944964,
+   "dq_rms": [
+    0.11,
+    0.433,
+    0.271,
+    0.33,
+    0.627,
+    0.451,
+    0.405
+   ],
+   "ref_max_dp_m": 0.10737458170111648,
+   "band": "lo1",
+   "v_ref": 0.45
+  },
+  "right/fwd_ft_taper_lo1_v0.6": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 1.92317083531135,
+   "ref_peak_speed_m_s": 0.5999999999999998,
+   "ref_peak_ang_rate_rad_s": 2.2198878082788656,
+   "pred_pos_err": 0.09533262269323292,
+   "pred_rot_err": 0.4161049485224239,
+   "pred_tcp_speed": 0.5112391847198889,
+   "pred_dq_ratio": 0.5501725209959744,
+   "pred_q_drift": 0.5251449884244686,
+   "min_clearance_m": 0.13136038347966245,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.511",
+    "dq ratio 0.55"
+   ],
+   "tau_peak_Nm": [
+    5.87,
+    12.65,
+    4.04,
+    7.01,
+    1.58,
+    1.29,
+    0.88
+   ],
+   "tau_peak_frac_clamp": 0.14543781705868394,
+   "tau_raw_peak_Nm": [
+    5.94,
+    12.78,
+    4.07,
+    7.06,
+    1.61,
+    1.59,
+    0.89
+   ],
+   "rate_limited_frac": 0.10827272727272727,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "pred_ang_rate": 1.4320088478997035,
+   "dq_rms": [
+    0.175,
+    0.598,
+    0.394,
+    0.462,
+    0.885,
+    0.631,
+    0.578
+   ],
+   "ref_max_dp_m": 0.14316610893482196,
+   "band": "lo1",
+   "v_ref": 0.6
+  },
+  "right/fwd_ft_taper_lo05_v0.3": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.4605903051539601,
+   "ref_peak_speed_m_s": 0.3,
+   "ref_peak_ang_rate_rad_s": 1.1073763921388566,
+   "pred_pos_err": 0.03883614911303592,
+   "pred_rot_err": 0.17682712373255227,
+   "pred_tcp_speed": 0.17889225988953555,
+   "pred_dq_ratio": 0.1785090669720624,
+   "pred_q_drift": 0.13854219851785265,
+   "min_clearance_m": 0.13288530755269987,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.179"
+   ],
+   "tau_peak_Nm": [
+    3.15,
+    6.36,
+    2.05,
+    2.98,
+    1.25,
+    0.71,
+    0.63
+   ],
+   "tau_peak_frac_clamp": 0.10422188630266788,
+   "tau_raw_peak_Nm": [
+    3.24,
+    6.56,
+    2.06,
+    3.43,
+    1.29,
+    0.73,
+    0.85
+   ],
+   "rate_limited_frac": 0.025181818181818184,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.4392032215919872,
+   "dq_rms": [
+    0.035,
+    0.223,
+    0.107,
+    0.15,
+    0.27,
+    0.2,
+    0.17
+   ],
+   "ref_max_dp_m": 0.048566178191629804,
+   "band": "lo05",
+   "v_ref": 0.3
+  },
+  "right/fwd_ft_taper_lo05_v0.45": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.6908854577309401,
+   "ref_peak_speed_m_s": 0.45000000000000007,
+   "ref_peak_ang_rate_rad_s": 1.6610645882082853,
+   "pred_pos_err": 0.05619146824852171,
+   "pred_rot_err": 0.2512756178234732,
+   "pred_tcp_speed": 0.27820243923753,
+   "pred_dq_ratio": 0.2817831643537276,
+   "pred_q_drift": 0.24178377787548,
+   "min_clearance_m": 0.13246248506886504,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.278",
+    "dq ratio 0.28"
+   ],
+   "tau_peak_Nm": [
+    4.21,
+    9.37,
+    2.96,
+    5.02,
+    1.34,
+    0.89,
+    0.65
+   ],
+   "tau_peak_frac_clamp": 0.11144206181831627,
+   "tau_raw_peak_Nm": [
+    4.37,
+    9.65,
+    2.98,
+    5.22,
+    1.38,
+    1.09,
+    0.88
+   ],
+   "rate_limited_frac": 0.023454545454545454,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [
+    "rot_err"
+   ],
+   "pred_ang_rate": 0.7109106148181082,
+   "dq_rms": [
+    0.075,
+    0.348,
+    0.203,
+    0.254,
+    0.475,
+    0.339,
+    0.301
+   ],
+   "ref_max_dp_m": 0.0728492672874447,
+   "band": "lo05",
+   "v_ref": 0.45
+  },
+  "right/fwd_ft_taper_lo05_v0.6": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.9211806103079202,
+   "ref_peak_speed_m_s": 0.6,
+   "ref_peak_ang_rate_rad_s": 2.2147527842777133,
+   "pred_pos_err": 0.07403749096221579,
+   "pred_rot_err": 0.32492818278664276,
+   "pred_tcp_speed": 0.3759255044323903,
+   "pred_dq_ratio": 0.3905180133949394,
+   "pred_q_drift": 0.35412830155851927,
+   "min_clearance_m": 0.13203057390211242,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.376",
+    "dq ratio 0.39"
+   ],
+   "tau_peak_Nm": [
+    5.51,
+    12.43,
+    4.1,
+    6.88,
+    1.45,
+    1.16,
+    0.71
+   ],
+   "tau_peak_frac_clamp": 0.1428920047642887,
+   "tau_raw_peak_Nm": [
+    5.69,
+    12.6,
+    4.12,
+    6.93,
+    1.5,
+    1.23,
+    0.83
+   ],
+   "rate_limited_frac": 0.060454545454545455,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "pred_ang_rate": 0.9850820045018833,
+   "dq_rms": [
+    0.123,
+    0.477,
+    0.305,
+    0.361,
+    0.681,
+    0.483,
+    0.436
+   ],
+   "ref_max_dp_m": 0.09713235638325961,
+   "band": "lo05",
+   "v_ref": 0.6
+  },
+  "right/fwd_ft_taper_hi1_v0.3": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.415849585086923,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.1125483812568453,
+   "pred_pos_err": 0.03796019809870786,
+   "pred_rot_err": 0.14118788312766622,
+   "pred_tcp_speed": 0.16777540033147617,
+   "pred_dq_ratio": 0.1540028965411624,
+   "pred_q_drift": 0.06622113034269139,
+   "min_clearance_m": 0.13311775911977533,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.168"
+   ],
+   "tau_peak_Nm": [
+    3.21,
+    6.66,
+    2.18,
+    3.17,
+    1.24,
+    0.68,
+    0.55
+   ],
+   "tau_peak_frac_clamp": 0.10339265740378933,
+   "tau_raw_peak_Nm": [
+    3.28,
+    6.73,
+    2.18,
+    3.63,
+    1.25,
+    0.68,
+    0.64
+   ],
+   "rate_limited_frac": 0.046,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.33838404864349286,
+   "dq_rms": [
+    0.015,
+    0.156,
+    0.064,
+    0.089,
+    0.128,
+    0.114,
+    0.083
+   ],
+   "ref_max_dp_m": 0.03367509036104551,
+   "band": "hi1",
+   "v_ref": 0.3
+  },
+  "right/fwd_ft_taper_hi1_v0.45": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.6237743776303846,
+   "ref_peak_speed_m_s": 0.4499999999999999,
+   "ref_peak_ang_rate_rad_s": 1.668822571885268,
+   "pred_pos_err": 0.055489224780625714,
+   "pred_rot_err": 0.20368896647919155,
+   "pred_tcp_speed": 0.26331876189699244,
+   "pred_dq_ratio": 0.24546227495373554,
+   "pred_q_drift": 0.09838356662435244,
+   "min_clearance_m": 0.13299387602659507,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.263"
+   ],
+   "tau_peak_Nm": [
+    4.42,
+    9.8,
+    2.94,
+    5.12,
+    1.33,
+    0.86,
+    0.64
+   ],
+   "tau_peak_frac_clamp": 0.11265656463915827,
+   "tau_raw_peak_Nm": [
+    4.46,
+    9.92,
+    3.04,
+    5.39,
+    1.35,
+    1.07,
+    0.73
+   ],
+   "rate_limited_frac": 0.06445454545454546,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.5615274275819517,
+   "dq_rms": [
+    0.035,
+    0.248,
+    0.123,
+    0.159,
+    0.26,
+    0.2,
+    0.157
+   ],
+   "ref_max_dp_m": 0.050512635541568277,
+   "band": "hi1",
+   "v_ref": 0.45
+  },
+  "right/fwd_ft_taper_hi1_v0.6": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.831699170173846,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.2250967625136897,
+   "pred_pos_err": 0.07304603745722028,
+   "pred_rot_err": 0.2656593261607136,
+   "pred_tcp_speed": 0.358432742108053,
+   "pred_dq_ratio": 0.3423017374073815,
+   "pred_q_drift": 0.13618964161412062,
+   "min_clearance_m": 0.13287114494278207,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.358",
+    "dq ratio 0.34"
+   ],
+   "tau_peak_Nm": [
+    5.62,
+    13.11,
+    4.08,
+    7.14,
+    1.48,
+    0.88,
+    0.64
+   ],
+   "tau_peak_frac_clamp": 0.15074257236977506,
+   "tau_raw_peak_Nm": [
+    5.72,
+    13.16,
+    4.17,
+    7.28,
+    1.48,
+    1.25,
+    0.69
+   ],
+   "rate_limited_frac": 0.1770909090909091,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "pred_ang_rate": 0.7839992225788307,
+   "dq_rms": [
+    0.062,
+    0.346,
+    0.193,
+    0.232,
+    0.399,
+    0.287,
+    0.237
+   ],
+   "ref_max_dp_m": 0.06735018072209102,
+   "band": "hi1",
+   "v_ref": 0.6
+  },
+  "right/fwd_ft_taper_hi05_v0.3": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.21675576092554288,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.0868524078816972,
+   "pred_pos_err": 0.027923171799202996,
+   "pred_rot_err": 0.10421313032698787,
+   "pred_tcp_speed": 0.11402664592996888,
+   "pred_dq_ratio": 0.10727182880061836,
+   "pred_q_drift": 0.04591385257803182,
+   "min_clearance_m": 0.13311775912019957,
+   "gate_ok": true,
+   "gate_why": [],
+   "tau_peak_Nm": [
+    2.39,
+    5.81,
+    1.96,
+    2.72,
+    1.2,
+    0.6,
+    0.58
+   ],
+   "tau_peak_frac_clamp": 0.10006393039100703,
+   "tau_raw_peak_Nm": [
+    2.4,
+    6.17,
+    1.96,
+    3.12,
+    1.2,
+    0.64,
+    0.63
+   ],
+   "rate_limited_frac": 0.05136363636363637,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.2194272654718766,
+   "dq_rms": [
+    0.008,
+    0.12,
+    0.044,
+    0.061,
+    0.071,
+    0.077,
+    0.053
+   ],
+   "ref_max_dp_m": 0.023588134352332556,
+   "band": "hi05",
+   "v_ref": 0.3
+  },
+  "right/fwd_ft_taper_hi05_v0.45": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.32513364138831435,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.6302786118225456,
+   "pred_pos_err": 0.040683487627654016,
+   "pred_rot_err": 0.15017701522864643,
+   "pred_tcp_speed": 0.18222203745449467,
+   "pred_dq_ratio": 0.1703353049058038,
+   "pred_q_drift": 0.06685839121552695,
+   "min_clearance_m": 0.13310766924766165,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.182"
+   ],
+   "tau_peak_Nm": [
+    3.9,
+    8.71,
+    2.78,
+    4.39,
+    1.26,
+    0.68,
+    0.57
+   ],
+   "tau_peak_frac_clamp": 0.1048233766982174,
+   "tau_raw_peak_Nm": [
+    3.9,
+    8.74,
+    2.79,
+    4.78,
+    1.26,
+    0.81,
+    0.72
+   ],
+   "rate_limited_frac": 0.06663636363636363,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.3733081186773209,
+   "dq_rms": [
+    0.019,
+    0.192,
+    0.084,
+    0.114,
+    0.17,
+    0.144,
+    0.103
+   ],
+   "ref_max_dp_m": 0.03538220152849884,
+   "band": "hi05",
+   "v_ref": 0.45
+  },
+  "right/fwd_ft_taper_hi05_v0.6": {
+   "arm": "right",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.43351152185108577,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.1737048157633945,
+   "pred_pos_err": 0.05327167964121081,
+   "pred_rot_err": 0.19550888807260436,
+   "pred_tcp_speed": 0.250783544011616,
+   "pred_dq_ratio": 0.23948901125663968,
+   "pred_q_drift": 0.08897785144128623,
+   "min_clearance_m": 0.13300698574613676,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.251"
+   ],
+   "tau_peak_Nm": [
+    5.15,
+    11.73,
+    3.8,
+    6.18,
+    1.33,
+    0.75,
+    0.63
+   ],
+   "tau_peak_frac_clamp": 0.13485085021649848,
+   "tau_raw_peak_Nm": [
+    5.22,
+    11.81,
+    3.82,
+    6.6,
+    1.34,
+    1.11,
+    0.72
+   ],
+   "rate_limited_frac": 0.12254545454545455,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.5291152176141739,
+   "dq_rms": [
+    0.035,
+    0.268,
+    0.133,
+    0.17,
+    0.277,
+    0.211,
+    0.161
+   ],
+   "ref_max_dp_m": 0.04717626870466511,
+   "band": "hi05",
+   "v_ref": 0.6
+  },
+  "right/side_ft_taper_lo1_v0.3": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.961585417655675,
+   "ref_peak_speed_m_s": 0.2999999999999999,
+   "ref_peak_ang_rate_rad_s": 1.1099439041394326,
+   "pred_pos_err": 0.05031346834005963,
+   "pred_rot_err": 0.21377409175185452,
+   "pred_tcp_speed": 0.2485767852621858,
+   "pred_dq_ratio": 0.32534288756169494,
+   "pred_q_drift": 0.3194717424167819,
+   "min_clearance_m": 0.13406575092282338,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.249",
+    "dq ratio 0.33"
+   ],
+   "tau_peak_Nm": [
+    3.11,
+    6.25,
+    2.37,
+    2.87,
+    1.31,
+    0.79,
+    0.77
+   ],
+   "tau_peak_frac_clamp": 0.10947089500798042,
+   "tau_raw_peak_Nm": [
+    3.19,
+    6.27,
+    2.43,
+    3.19,
+    1.33,
+    0.94,
+    0.88
+   ],
+   "rate_limited_frac": 0.039636363636363636,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6286918061693306,
+   "dq_rms": [
+    0.11,
+    0.329,
+    0.202,
+    0.167,
+    0.383,
+    0.238,
+    0.332
+   ],
+   "ref_max_dp_m": 0.07158305446741098,
+   "band": "lo1",
+   "v_ref": 0.3
+  },
+  "right/side_ft_taper_lo1_v0.45": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 1.4423781264835125,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.664915856209149,
+   "pred_pos_err": 0.07290146848055838,
+   "pred_rot_err": 0.31166816507029593,
+   "pred_tcp_speed": 0.3765493825345199,
+   "pred_dq_ratio": 0.51347509989988,
+   "pred_q_drift": 0.4658329259669082,
+   "min_clearance_m": 0.13338774598537187,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.377",
+    "dq ratio 0.51"
+   ],
+   "tau_peak_Nm": [
+    4.14,
+    8.86,
+    3.08,
+    4.37,
+    1.39,
+    1.01,
+    0.8
+   ],
+   "tau_peak_frac_clamp": 0.11570174119046332,
+   "tau_raw_peak_Nm": [
+    4.23,
+    9.13,
+    3.15,
+    4.73,
+    1.44,
+    1.03,
+    0.87
+   ],
+   "rate_limited_frac": 0.04790909090909091,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 1.010790073666371,
+   "dq_rms": [
+    0.186,
+    0.508,
+    0.344,
+    0.278,
+    0.632,
+    0.405,
+    0.533
+   ],
+   "ref_max_dp_m": 0.10737458170111648,
+   "band": "lo1",
+   "v_ref": 0.45
+  },
+  "right/side_ft_taper_lo1_v0.6": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 1.92317083531135,
+   "ref_peak_speed_m_s": 0.5999999999999998,
+   "ref_peak_ang_rate_rad_s": 2.2198878082788656,
+   "pred_pos_err": 0.09601508181032221,
+   "pred_rot_err": 0.41053938850704136,
+   "pred_tcp_speed": 0.49986194406057216,
+   "pred_dq_ratio": 0.7110087612450723,
+   "pred_q_drift": 0.6157377000558774,
+   "min_clearance_m": 0.13290603204715123,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.500",
+    "dq ratio 0.71"
+   ],
+   "tau_peak_Nm": [
+    5.45,
+    11.63,
+    3.76,
+    6.11,
+    1.5,
+    1.39,
+    1.01
+   ],
+   "tau_peak_frac_clamp": 0.1337233674918784,
+   "tau_raw_peak_Nm": [
+    5.52,
+    11.85,
+    3.87,
+    6.4,
+    1.53,
+    1.39,
+    1.01
+   ],
+   "rate_limited_frac": 0.09554545454545454,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "pred_ang_rate": 1.3994055976673072,
+   "dq_rms": [
+    0.269,
+    0.695,
+    0.493,
+    0.391,
+    0.884,
+    0.587,
+    0.738
+   ],
+   "ref_max_dp_m": 0.14316610893482196,
+   "band": "lo1",
+   "v_ref": 0.6
+  },
+  "right/side_ft_taper_lo05_v0.3": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.4605903051539601,
+   "ref_peak_speed_m_s": 0.3,
+   "ref_peak_ang_rate_rad_s": 1.1073763921388566,
+   "pred_pos_err": 0.03892450157634172,
+   "pred_rot_err": 0.16764320822694073,
+   "pred_tcp_speed": 0.187010589695676,
+   "pred_dq_ratio": 0.23747988566561162,
+   "pred_q_drift": 0.24505261420924973,
+   "min_clearance_m": 0.13443208499381507,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.187"
+   ],
+   "tau_peak_Nm": [
+    3.09,
+    6.17,
+    2.01,
+    2.71,
+    1.23,
+    0.65,
+    0.74
+   ],
+   "tau_peak_frac_clamp": 0.10256700295610088,
+   "tau_raw_peak_Nm": [
+    3.11,
+    6.19,
+    2.07,
+    3.16,
+    1.27,
+    0.7,
+    0.87
+   ],
+   "rate_limited_frac": 0.038636363636363635,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.41097583150605227,
+   "dq_rms": [
+    0.082,
+    0.264,
+    0.147,
+    0.123,
+    0.281,
+    0.17,
+    0.25
+   ],
+   "ref_max_dp_m": 0.048566178191629804,
+   "band": "lo05",
+   "v_ref": 0.3
+  },
+  "right/side_ft_taper_lo05_v0.45": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.6908854577309401,
+   "ref_peak_speed_m_s": 0.45000000000000007,
+   "ref_peak_ang_rate_rad_s": 1.6610645882082853,
+   "pred_pos_err": 0.05631657106265285,
+   "pred_rot_err": 0.2419427329545777,
+   "pred_tcp_speed": 0.28707186026819503,
+   "pred_dq_ratio": 0.3738722348094399,
+   "pred_q_drift": 0.35080853922769617,
+   "min_clearance_m": 0.13395711935402865,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.287",
+    "dq ratio 0.37"
+   ],
+   "tau_peak_Nm": [
+    4.12,
+    8.76,
+    2.78,
+    4.26,
+    1.33,
+    0.78,
+    0.74
+   ],
+   "tau_peak_frac_clamp": 0.1111836920261946,
+   "tau_raw_peak_Nm": [
+    4.2,
+    9.0,
+    2.83,
+    4.7,
+    1.36,
+    0.88,
+    0.87
+   ],
+   "rate_limited_frac": 0.043454545454545454,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "rot_err"
+   ],
+   "pred_ang_rate": 0.6777506855443854,
+   "dq_rms": [
+    0.143,
+    0.409,
+    0.262,
+    0.211,
+    0.48,
+    0.296,
+    0.413
+   ],
+   "ref_max_dp_m": 0.0728492672874447,
+   "band": "lo05",
+   "v_ref": 0.45
+  },
+  "right/side_ft_taper_lo05_v0.6": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.9211806103079202,
+   "ref_peak_speed_m_s": 0.6,
+   "ref_peak_ang_rate_rad_s": 2.2147527842777133,
+   "pred_pos_err": 0.07376575869019253,
+   "pred_rot_err": 0.3167189882540969,
+   "pred_tcp_speed": 0.38733199246574906,
+   "pred_dq_ratio": 0.5163050696663392,
+   "pred_q_drift": 0.45990469362970265,
+   "min_clearance_m": 0.13364353593689896,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.387",
+    "dq ratio 0.52"
+   ],
+   "tau_peak_Nm": [
+    5.29,
+    11.71,
+    3.6,
+    5.95,
+    1.42,
+    0.91,
+    0.81
+   ],
+   "tau_peak_frac_clamp": 0.1346064470195914,
+   "tau_raw_peak_Nm": [
+    5.45,
+    11.93,
+    3.61,
+    6.31,
+    1.43,
+    0.98,
+    0.91
+   ],
+   "rate_limited_frac": 0.07645454545454546,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 0.9484840446311655,
+   "dq_rms": [
+    0.209,
+    0.557,
+    0.382,
+    0.301,
+    0.681,
+    0.429,
+    0.576
+   ],
+   "ref_max_dp_m": 0.09713235638325961,
+   "band": "lo05",
+   "v_ref": 0.6
+  },
+  "right/side_ft_taper_hi1_v0.3": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.415849585086923,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.1125483812568453,
+   "pred_pos_err": 0.03796213477150359,
+   "pred_rot_err": 0.13178806391718179,
+   "pred_tcp_speed": 0.16940576271186253,
+   "pred_dq_ratio": 0.1968072508651055,
+   "pred_q_drift": 0.21732996512766722,
+   "min_clearance_m": 0.1348588993301708,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.169"
+   ],
+   "tau_peak_Nm": [
+    3.13,
+    6.24,
+    1.94,
+    2.82,
+    1.22,
+    0.69,
+    0.74
+   ],
+   "tau_peak_frac_clamp": 0.10166318411241615,
+   "tau_raw_peak_Nm": [
+    3.19,
+    6.26,
+    1.94,
+    3.28,
+    1.22,
+    0.73,
+    0.87
+   ],
+   "rate_limited_frac": 0.07300000000000001,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.3116657238601375,
+   "dq_rms": [
+    0.05,
+    0.182,
+    0.087,
+    0.068,
+    0.141,
+    0.098,
+    0.135
+   ],
+   "ref_max_dp_m": 0.03367509036104551,
+   "band": "hi1",
+   "v_ref": 0.3
+  },
+  "right/side_ft_taper_hi1_v0.45": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.6237743776303846,
+   "ref_peak_speed_m_s": 0.4499999999999999,
+   "ref_peak_ang_rate_rad_s": 1.668822571885268,
+   "pred_pos_err": 0.05559192738530957,
+   "pred_rot_err": 0.19436008962387355,
+   "pred_tcp_speed": 0.26598340798050407,
+   "pred_dq_ratio": 0.3182268012465887,
+   "pred_q_drift": 0.22168133292506753,
+   "min_clearance_m": 0.13477229410096916,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.266",
+    "dq ratio 0.32"
+   ],
+   "tau_peak_Nm": [
+    4.26,
+    9.09,
+    2.73,
+    4.47,
+    1.3,
+    0.68,
+    0.74
+   ],
+   "tau_peak_frac_clamp": 0.10827030267315006,
+   "tau_raw_peak_Nm": [
+    4.27,
+    9.27,
+    2.75,
+    4.96,
+    1.3,
+    0.82,
+    0.87
+   ],
+   "rate_limited_frac": 0.083,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.5141209909854543,
+   "dq_rms": [
+    0.088,
+    0.291,
+    0.163,
+    0.125,
+    0.273,
+    0.169,
+    0.24
+   ],
+   "ref_max_dp_m": 0.050512635541568277,
+   "band": "hi1",
+   "v_ref": 0.45
+  },
+  "right/side_ft_taper_hi1_v0.6": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.831699170173846,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.2250967625136897,
+   "pred_pos_err": 0.07306617781678704,
+   "pred_rot_err": 0.25600838682073024,
+   "pred_tcp_speed": 0.36028702406988977,
+   "pred_dq_ratio": 0.44496283209298465,
+   "pred_q_drift": 0.25125912417154617,
+   "min_clearance_m": 0.13450919140573642,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.360",
+    "dq ratio 0.44"
+   ],
+   "tau_peak_Nm": [
+    5.44,
+    12.14,
+    3.59,
+    6.21,
+    1.38,
+    0.61,
+    0.74
+   ],
+   "tau_peak_frac_clamp": 0.1395782097353545,
+   "tau_raw_peak_Nm": [
+    5.45,
+    12.21,
+    3.59,
+    6.63,
+    1.38,
+    0.94,
+    0.87
+   ],
+   "rate_limited_frac": 0.18027272727272728,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 0.7356318906315962,
+   "dq_rms": [
+    0.136,
+    0.404,
+    0.249,
+    0.184,
+    0.409,
+    0.241,
+    0.351
+   ],
+   "ref_max_dp_m": 0.06735018072209102,
+   "band": "hi1",
+   "v_ref": 0.6
+  },
+  "right/side_ft_taper_hi05_v0.3": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.21675576092554288,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.0868524078816972,
+   "pred_pos_err": 0.027667700817458292,
+   "pred_rot_err": 0.09543745216700003,
+   "pred_tcp_speed": 0.11609234850334127,
+   "pred_dq_ratio": 0.13610347759156596,
+   "pred_q_drift": 0.214537306613797,
+   "min_clearance_m": 0.13493254984051986,
+   "gate_ok": true,
+   "gate_why": [],
+   "tau_peak_Nm": [
+    2.6,
+    5.57,
+    1.84,
+    2.54,
+    1.17,
+    0.69,
+    0.74
+   ],
+   "tau_peak_frac_clamp": 0.09745686289680676,
+   "tau_raw_peak_Nm": [
+    2.64,
+    5.79,
+    1.85,
+    2.78,
+    1.17,
+    0.93,
+    0.87
+   ],
+   "rate_limited_frac": 0.07400000000000001,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.21192648836825084,
+   "dq_rms": [
+    0.037,
+    0.139,
+    0.059,
+    0.045,
+    0.084,
+    0.071,
+    0.092
+   ],
+   "ref_max_dp_m": 0.023588134352332556,
+   "band": "hi05",
+   "v_ref": 0.3
+  },
+  "right/side_ft_taper_hi05_v0.45": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.32513364138831435,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.6302786118225456,
+   "pred_pos_err": 0.04071305342848274,
+   "pred_rot_err": 0.1418489947896446,
+   "pred_tcp_speed": 0.1844260561442803,
+   "pred_dq_ratio": 0.2229777762244279,
+   "pred_q_drift": 0.2191671197019135,
+   "min_clearance_m": 0.13480466896632104,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.184"
+   ],
+   "tau_peak_Nm": [
+    3.93,
+    8.12,
+    2.54,
+    4.14,
+    1.23,
+    0.67,
+    0.74
+   ],
+   "tau_peak_frac_clamp": 0.10232636089646542,
+   "tau_raw_peak_Nm": [
+    3.93,
+    8.3,
+    2.55,
+    4.34,
+    1.23,
+    0.83,
+    0.87
+   ],
+   "rate_limited_frac": 0.07245454545454547,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.34563319633221445,
+   "dq_rms": [
+    0.06,
+    0.224,
+    0.11,
+    0.087,
+    0.185,
+    0.123,
+    0.168
+   ],
+   "ref_max_dp_m": 0.03538220152849884,
+   "band": "hi05",
+   "v_ref": 0.45
+  },
+  "right/side_ft_taper_hi05_v0.6": {
+   "arm": "right",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.43351152185108577,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.1737048157633945,
+   "pred_pos_err": 0.053388923437355004,
+   "pred_rot_err": 0.18689095484202312,
+   "pred_tcp_speed": 0.2539851751533153,
+   "pred_dq_ratio": 0.31403227678457973,
+   "pred_q_drift": 0.22218773976297168,
+   "min_clearance_m": 0.1347347147230067,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.254",
+    "dq ratio 0.31"
+   ],
+   "tau_peak_Nm": [
+    4.86,
+    10.86,
+    3.31,
+    5.7,
+    1.3,
+    0.61,
+    0.74
+   ],
+   "tau_peak_frac_clamp": 0.12485353786481086,
+   "tau_raw_peak_Nm": [
+    4.96,
+    10.93,
+    3.32,
+    6.06,
+    1.3,
+    0.79,
+    0.87
+   ],
+   "rate_limited_frac": 0.12372727272727273,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.49160783567277555,
+   "dq_rms": [
+    0.093,
+    0.314,
+    0.175,
+    0.133,
+    0.292,
+    0.177,
+    0.253
+   ],
+   "ref_max_dp_m": 0.04717626870466511,
+   "band": "hi05",
+   "v_ref": 0.6
+  },
+  "left/home_ft_taper_lo1_v0.3": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.961585417655675,
+   "ref_peak_speed_m_s": 0.2999999999999999,
+   "ref_peak_ang_rate_rad_s": 1.1099439041394326,
+   "pred_pos_err": 0.0478243691980776,
+   "pred_rot_err": 0.21015321837415285,
+   "pred_tcp_speed": 0.25196417918516,
+   "pred_dq_ratio": 0.32669493584271597,
+   "pred_q_drift": 0.21064225875709974,
+   "min_clearance_m": 0.1893069601169765,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.252",
+    "dq ratio 0.33"
+   ],
+   "tau_peak_Nm": [
+    4.03,
+    6.47,
+    3.98,
+    3.25,
+    1.02,
+    1.32,
+    0.55
+   ],
+   "tau_peak_frac_clamp": 0.10972376507834229,
+   "tau_raw_peak_Nm": [
+    4.04,
+    6.64,
+    4.0,
+    3.38,
+    1.09,
+    1.38,
+    0.63
+   ],
+   "rate_limited_frac": 0.014818181818181817,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6567647779659833,
+   "dq_rms": [
+    0.102,
+    0.325,
+    0.215,
+    0.046,
+    0.117,
+    0.362,
+    0.267
+   ],
+   "ref_max_dp_m": 0.07158305446741098,
+   "band": "lo1",
+   "v_ref": 0.3
+  },
+  "left/home_ft_taper_lo1_v0.45": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 1.4423781264835125,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.664915856209149,
+   "pred_pos_err": 0.07053492259513243,
+   "pred_rot_err": 0.30892994500721294,
+   "pred_tcp_speed": 0.38271131738286596,
+   "pred_dq_ratio": 0.5151505949495344,
+   "pred_q_drift": 0.32790618306487596,
+   "min_clearance_m": 0.1859442480511717,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.383",
+    "dq ratio 0.52"
+   ],
+   "tau_peak_Nm": [
+    5.44,
+    9.29,
+    5.48,
+    4.07,
+    1.2,
+    1.65,
+    0.62
+   ],
+   "tau_peak_frac_clamp": 0.13726772516987934,
+   "tau_raw_peak_Nm": [
+    5.64,
+    9.68,
+    5.48,
+    4.39,
+    1.22,
+    1.76,
+    0.73
+   ],
+   "rate_limited_frac": 0.033727272727272724,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 1.072346481976901,
+   "dq_rms": [
+    0.156,
+    0.51,
+    0.33,
+    0.101,
+    0.218,
+    0.55,
+    0.423
+   ],
+   "ref_max_dp_m": 0.10737458170111648,
+   "band": "lo1",
+   "v_ref": 0.45
+  },
+  "left/home_ft_taper_lo1_v0.6": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 1.92317083531135,
+   "ref_peak_speed_m_s": 0.5999999999999998,
+   "ref_peak_ang_rate_rad_s": 2.2198878082788656,
+   "pred_pos_err": 0.09288757805209044,
+   "pred_rot_err": 0.4097509019746445,
+   "pred_tcp_speed": 0.513200870869216,
+   "pred_dq_ratio": 0.698539797242071,
+   "pred_q_drift": 0.44943918128950666,
+   "min_clearance_m": 0.15914094020921046,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.513",
+    "dq ratio 0.70"
+   ],
+   "tau_peak_Nm": [
+    6.92,
+    12.14,
+    7.11,
+    4.96,
+    1.42,
+    1.97,
+    0.67
+   ],
+   "tau_peak_frac_clamp": 0.16436289753814398,
+   "tau_raw_peak_Nm": [
+    7.19,
+    12.7,
+    7.11,
+    5.38,
+    1.43,
+    2.11,
+    0.72
+   ],
+   "rate_limited_frac": 0.15863636363636366,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 1.4776904050130606,
+   "dq_rms": [
+    0.207,
+    0.696,
+    0.447,
+    0.162,
+    0.33,
+    0.737,
+    0.579
+   ],
+   "ref_max_dp_m": 0.14316610893482196,
+   "band": "lo1",
+   "v_ref": 0.6
+  },
+  "left/home_ft_taper_lo05_v0.3": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.4605903051539601,
+   "ref_peak_speed_m_s": 0.3,
+   "ref_peak_ang_rate_rad_s": 1.1073763921388566,
+   "pred_pos_err": 0.03574646655413275,
+   "pred_rot_err": 0.15294109392355976,
+   "pred_tcp_speed": 0.18256934664272967,
+   "pred_dq_ratio": 0.24082584328562687,
+   "pred_q_drift": 0.14005917456396766,
+   "min_clearance_m": 0.18932272768132025,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.183"
+   ],
+   "tau_peak_Nm": [
+    3.94,
+    6.5,
+    3.97,
+    2.35,
+    0.93,
+    1.23,
+    0.52
+   ],
+   "tau_peak_frac_clamp": 0.10261092808440105,
+   "tau_raw_peak_Nm": [
+    3.97,
+    6.66,
+    3.97,
+    2.45,
+    0.94,
+    1.23,
+    0.82
+   ],
+   "rate_limited_frac": 0.017272727272727273,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.48136633356986397,
+   "dq_rms": [
+    0.084,
+    0.258,
+    0.168,
+    0.029,
+    0.073,
+    0.285,
+    0.208
+   ],
+   "ref_max_dp_m": 0.048566178191629804,
+   "band": "lo05",
+   "v_ref": 0.3
+  },
+  "left/home_ft_taper_lo05_v0.45": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.6908854577309401,
+   "ref_peak_speed_m_s": 0.45000000000000007,
+   "ref_peak_ang_rate_rad_s": 1.6610645882082853,
+   "pred_pos_err": 0.05348748749851146,
+   "pred_rot_err": 0.226919664838905,
+   "pred_tcp_speed": 0.28032067397799976,
+   "pred_dq_ratio": 0.37877639699899135,
+   "pred_q_drift": 0.20962172306724458,
+   "min_clearance_m": 0.18931011504107134,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.280",
+    "dq ratio 0.38"
+   ],
+   "tau_peak_Nm": [
+    5.37,
+    9.33,
+    5.42,
+    3.55,
+    1.13,
+    1.43,
+    0.62
+   ],
+   "tau_peak_frac_clamp": 0.11901973459334414,
+   "tau_raw_peak_Nm": [
+    5.51,
+    9.71,
+    5.47,
+    3.71,
+    1.14,
+    1.48,
+    0.73
+   ],
+   "rate_limited_frac": 0.028545454545454544,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "rot_err"
+   ],
+   "pred_ang_rate": 0.7302474930704762,
+   "dq_rms": [
+    0.129,
+    0.407,
+    0.261,
+    0.066,
+    0.146,
+    0.438,
+    0.334
+   ],
+   "ref_max_dp_m": 0.0728492672874447,
+   "band": "lo05",
+   "v_ref": 0.45
+  },
+  "left/home_ft_taper_lo05_v0.6": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.9211806103079202,
+   "ref_peak_speed_m_s": 0.6,
+   "ref_peak_ang_rate_rad_s": 2.2147527842777133,
+   "pred_pos_err": 0.07130610278870317,
+   "pred_rot_err": 0.2999854135846823,
+   "pred_tcp_speed": 0.379054795457839,
+   "pred_dq_ratio": 0.5218087406090014,
+   "pred_q_drift": 0.27513574864926316,
+   "min_clearance_m": 0.18753023166681615,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.379",
+    "dq ratio 0.52"
+   ],
+   "tau_peak_Nm": [
+    6.92,
+    12.2,
+    6.94,
+    4.33,
+    1.24,
+    1.65,
+    0.67
+   ],
+   "tau_peak_frac_clamp": 0.14017347787968573,
+   "tau_raw_peak_Nm": [
+    7.04,
+    12.74,
+    6.94,
+    4.74,
+    1.27,
+    1.77,
+    0.73
+   ],
+   "rate_limited_frac": 0.10963636363636366,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 0.9992615343611544,
+   "dq_rms": [
+    0.174,
+    0.56,
+    0.353,
+    0.112,
+    0.227,
+    0.589,
+    0.461
+   ],
+   "ref_max_dp_m": 0.09713235638325961,
+   "band": "lo05",
+   "v_ref": 0.6
+  },
+  "left/home_ft_taper_hi1_v0.3": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.415849585086923,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.1125483812568453,
+   "pred_pos_err": 0.03448809323915569,
+   "pred_rot_err": 0.12419782273413921,
+   "pred_tcp_speed": 0.17376996303039963,
+   "pred_dq_ratio": 0.20885178739975574,
+   "pred_q_drift": 0.060568779487847446,
+   "min_clearance_m": 0.18932931296899191,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.174"
+   ],
+   "tau_peak_Nm": [
+    3.87,
+    6.66,
+    3.85,
+    1.64,
+    0.86,
+    1.07,
+    0.57
+   ],
+   "tau_peak_frac_clamp": 0.08894981221817817,
+   "tau_raw_peak_Nm": [
+    4.06,
+    6.69,
+    3.96,
+    1.92,
+    0.86,
+    1.2,
+    0.59
+   ],
+   "rate_limited_frac": 0.03445454545454546,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.4049025617488682,
+   "dq_rms": [
+    0.066,
+    0.185,
+    0.099,
+    0.015,
+    0.021,
+    0.179,
+    0.13
+   ],
+   "ref_max_dp_m": 0.03367509036104551,
+   "band": "hi1",
+   "v_ref": 0.3
+  },
+  "left/home_ft_taper_hi1_v0.45": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.6237743776303846,
+   "ref_peak_speed_m_s": 0.4499999999999999,
+   "ref_peak_ang_rate_rad_s": 1.668822571885268,
+   "pred_pos_err": 0.0524755500168457,
+   "pred_rot_err": 0.18655458327601784,
+   "pred_tcp_speed": 0.2682137344244303,
+   "pred_dq_ratio": 0.3334906298581776,
+   "pred_q_drift": 0.09577696385398438,
+   "min_clearance_m": 0.18931999971091185,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.268",
+    "dq ratio 0.33"
+   ],
+   "tau_peak_Nm": [
+    5.71,
+    9.72,
+    5.5,
+    3.0,
+    1.06,
+    1.32,
+    0.59
+   ],
+   "tau_peak_frac_clamp": 0.11176094361794324,
+   "tau_raw_peak_Nm": [
+    5.77,
+    9.9,
+    5.52,
+    3.31,
+    1.08,
+    1.41,
+    0.61
+   ],
+   "rate_limited_frac": 0.06327272727272729,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6238871526005643,
+   "dq_rms": [
+    0.109,
+    0.298,
+    0.161,
+    0.041,
+    0.054,
+    0.283,
+    0.22
+   ],
+   "ref_max_dp_m": 0.050512635541568277,
+   "band": "hi1",
+   "v_ref": 0.45
+  },
+  "left/home_ft_taper_hi1_v0.6": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.831699170173846,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.2250967625136897,
+   "pred_pos_err": 0.07039560230643181,
+   "pred_rot_err": 0.2478429574321744,
+   "pred_tcp_speed": 0.36437681946557254,
+   "pred_dq_ratio": 0.46122282946260934,
+   "pred_q_drift": 0.13220164083839503,
+   "min_clearance_m": 0.1893125223604777,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.364",
+    "dq ratio 0.46"
+   ],
+   "tau_peak_Nm": [
+    7.34,
+    12.76,
+    7.06,
+    4.37,
+    1.18,
+    1.4,
+    0.62
+   ],
+   "tau_peak_frac_clamp": 0.14663078751512387,
+   "tau_raw_peak_Nm": [
+    7.4,
+    13.09,
+    7.07,
+    4.74,
+    1.23,
+    1.62,
+    0.64
+   ],
+   "rate_limited_frac": 0.1871818181818182,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 0.8714609231381811,
+   "dq_rms": [
+    0.151,
+    0.412,
+    0.221,
+    0.071,
+    0.092,
+    0.385,
+    0.311
+   ],
+   "ref_max_dp_m": 0.06735018072209102,
+   "band": "hi1",
+   "v_ref": 0.6
+  },
+  "left/home_ft_taper_hi05_v0.3": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.21675576092554288,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.0868524078816972,
+   "pred_pos_err": 0.024344978552697873,
+   "pred_rot_err": 0.09083944197164794,
+   "pred_tcp_speed": 0.12147672747497142,
+   "pred_dq_ratio": 0.14524301358596728,
+   "pred_q_drift": 0.0433578532528629,
+   "min_clearance_m": 0.189338063242819,
+   "gate_ok": true,
+   "gate_why": [],
+   "tau_peak_Nm": [
+    3.36,
+    6.13,
+    3.23,
+    1.62,
+    0.82,
+    1.06,
+    0.56
+   ],
+   "tau_peak_frac_clamp": 0.08801377416988719,
+   "tau_raw_peak_Nm": [
+    3.49,
+    6.14,
+    3.24,
+    1.9,
+    0.82,
+    1.06,
+    0.64
+   ],
+   "rate_limited_frac": 0.04145454545454546,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.284919602350491,
+   "dq_rms": [
+    0.051,
+    0.141,
+    0.072,
+    0.005,
+    0.007,
+    0.135,
+    0.094
+   ],
+   "ref_max_dp_m": 0.023588134352332556,
+   "band": "hi05",
+   "v_ref": 0.3
+  },
+  "left/home_ft_taper_hi05_v0.45": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.32513364138831435,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.6302786118225456,
+   "pred_pos_err": 0.037231577700135694,
+   "pred_rot_err": 0.13485084139429074,
+   "pred_tcp_speed": 0.1864021353283222,
+   "pred_dq_ratio": 0.2368932350678057,
+   "pred_q_drift": 0.0667137418512761,
+   "min_clearance_m": 0.1893282802408324,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.186"
+   ],
+   "tau_peak_Nm": [
+    4.99,
+    9.25,
+    4.59,
+    2.9,
+    0.87,
+    1.16,
+    0.54
+   ],
+   "tau_peak_frac_clamp": 0.10631775967625974,
+   "tau_raw_peak_Nm": [
+    5.0,
+    9.25,
+    4.6,
+    3.21,
+    0.88,
+    1.25,
+    0.68
+   ],
+   "rate_limited_frac": 0.05136363636363637,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.43906223030535435,
+   "dq_rms": [
+    0.085,
+    0.231,
+    0.12,
+    0.025,
+    0.026,
+    0.217,
+    0.164
+   ],
+   "ref_max_dp_m": 0.03538220152849884,
+   "band": "hi05",
+   "v_ref": 0.45
+  },
+  "left/home_ft_taper_hi05_v0.6": {
+   "arm": "left",
+   "base": "home",
+   "family": "ft_taper",
+   "scale": 0.43351152185108577,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.1737048157633945,
+   "pred_pos_err": 0.05013580958310586,
+   "pred_rot_err": 0.17910221149930183,
+   "pred_tcp_speed": 0.25567716028839355,
+   "pred_dq_ratio": 0.3295928727259204,
+   "pred_q_drift": 0.09193996281275846,
+   "min_clearance_m": 0.18932581140484947,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.256",
+    "dq ratio 0.33"
+   ],
+   "tau_peak_Nm": [
+    6.49,
+    12.39,
+    6.13,
+    4.14,
+    1.11,
+    1.36,
+    0.59
+   ],
+   "tau_peak_frac_clamp": 0.1424440970067726,
+   "tau_raw_peak_Nm": [
+    6.5,
+    12.44,
+    6.14,
+    4.57,
+    1.11,
+    1.4,
+    0.65
+   ],
+   "rate_limited_frac": 0.1300909090909091,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6097938464110653,
+   "dq_rms": [
+    0.12,
+    0.322,
+    0.168,
+    0.047,
+    0.053,
+    0.299,
+    0.235
+   ],
+   "ref_max_dp_m": 0.04717626870466511,
+   "band": "hi05",
+   "v_ref": 0.6
+  },
+  "left/fwd_ft_taper_lo1_v0.3": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.961585417655675,
+   "ref_peak_speed_m_s": 0.2999999999999999,
+   "ref_peak_ang_rate_rad_s": 1.1099439041394326,
+   "pred_pos_err": 0.04758665893440105,
+   "pred_rot_err": 0.21202124551594287,
+   "pred_tcp_speed": 0.2560159180437603,
+   "pred_dq_ratio": 0.256130675002919,
+   "pred_q_drift": 0.21516101605177784,
+   "min_clearance_m": 0.18944851039634805,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.256",
+    "dq ratio 0.26"
+   ],
+   "tau_peak_Nm": [
+    4.37,
+    6.97,
+    4.56,
+    2.87,
+    0.99,
+    1.24,
+    0.57
+   ],
+   "tau_peak_frac_clamp": 0.10347860026115381,
+   "tau_raw_peak_Nm": [
+    4.55,
+    7.11,
+    4.58,
+    3.07,
+    1.07,
+    1.29,
+    0.69
+   ],
+   "rate_limited_frac": 0.025,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.7031252268737672,
+   "dq_rms": [
+    0.073,
+    0.282,
+    0.175,
+    0.039,
+    0.046,
+    0.358,
+    0.292
+   ],
+   "ref_max_dp_m": 0.07158305446741098,
+   "band": "lo1",
+   "v_ref": 0.3
+  },
+  "left/fwd_ft_taper_lo1_v0.45": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 1.4423781264835125,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.664915856209149,
+   "pred_pos_err": 0.07057238484967686,
+   "pred_rot_err": 0.31060324034304254,
+   "pred_tcp_speed": 0.3868647059046515,
+   "pred_dq_ratio": 0.4072145498218108,
+   "pred_q_drift": 0.3089643042183452,
+   "min_clearance_m": 0.1619607055797256,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.387",
+    "dq ratio 0.41"
+   ],
+   "tau_peak_Nm": [
+    6.18,
+    10.06,
+    6.33,
+    3.8,
+    1.16,
+    1.54,
+    0.65
+   ],
+   "tau_peak_frac_clamp": 0.1285973192937341,
+   "tau_raw_peak_Nm": [
+    6.34,
+    10.3,
+    6.33,
+    4.18,
+    1.18,
+    1.65,
+    0.75
+   ],
+   "rate_limited_frac": 0.08154545454545453,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 1.1201244964260586,
+   "dq_rms": [
+    0.113,
+    0.442,
+    0.263,
+    0.091,
+    0.107,
+    0.54,
+    0.455
+   ],
+   "ref_max_dp_m": 0.10737458170111648,
+   "band": "lo1",
+   "v_ref": 0.45
+  },
+  "left/fwd_ft_taper_lo1_v0.6": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 1.92317083531135,
+   "ref_peak_speed_m_s": 0.5999999999999998,
+   "ref_peak_ang_rate_rad_s": 2.2198878082788656,
+   "pred_pos_err": 0.09371327850603722,
+   "pred_rot_err": 0.40945319566835336,
+   "pred_tcp_speed": 0.5157240468657354,
+   "pred_dq_ratio": 0.5635350997109788,
+   "pred_q_drift": 0.4321478649772603,
+   "min_clearance_m": 0.1318411002815853,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.516",
+    "dq ratio 0.56"
+   ],
+   "tau_peak_Nm": [
+    7.83,
+    13.16,
+    8.08,
+    5.0,
+    1.39,
+    1.86,
+    0.75
+   ],
+   "tau_peak_frac_clamp": 0.15459785738653825,
+   "tau_raw_peak_Nm": [
+    8.02,
+    13.47,
+    8.11,
+    5.13,
+    1.41,
+    2.04,
+    0.79
+   ],
+   "rate_limited_frac": 0.1429090909090909,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 1.532129841514488,
+   "dq_rms": [
+    0.154,
+    0.601,
+    0.352,
+    0.15,
+    0.184,
+    0.727,
+    0.619
+   ],
+   "ref_max_dp_m": 0.14316610893482196,
+   "band": "lo1",
+   "v_ref": 0.6
+  },
+  "left/fwd_ft_taper_lo05_v0.3": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.4605903051539601,
+   "ref_peak_speed_m_s": 0.3,
+   "ref_peak_ang_rate_rad_s": 1.1073763921388566,
+   "pred_pos_err": 0.03588315152714997,
+   "pred_rot_err": 0.15546666979914608,
+   "pred_tcp_speed": 0.18845698253703239,
+   "pred_dq_ratio": 0.19098952765791183,
+   "pred_q_drift": 0.15687459601812126,
+   "min_clearance_m": 0.18944768150423538,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.188"
+   ],
+   "tau_peak_Nm": [
+    4.32,
+    7.0,
+    4.54,
+    2.02,
+    0.91,
+    1.12,
+    0.62
+   ],
+   "tau_peak_frac_clamp": 0.09368070267220611,
+   "tau_raw_peak_Nm": [
+    4.44,
+    7.14,
+    4.57,
+    2.19,
+    0.93,
+    1.14,
+    0.74
+   ],
+   "rate_limited_frac": 0.035272727272727275,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.4417485961370048,
+   "dq_rms": [
+    0.06,
+    0.225,
+    0.139,
+    0.023,
+    0.019,
+    0.282,
+    0.229
+   ],
+   "ref_max_dp_m": 0.048566178191629804,
+   "band": "lo05",
+   "v_ref": 0.3
+  },
+  "left/fwd_ft_taper_lo05_v0.45": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.6908854577309401,
+   "ref_peak_speed_m_s": 0.45000000000000007,
+   "ref_peak_ang_rate_rad_s": 1.6610645882082853,
+   "pred_pos_err": 0.053458164319864776,
+   "pred_rot_err": 0.22779097823532674,
+   "pred_tcp_speed": 0.2882572896533004,
+   "pred_dq_ratio": 0.300029032055296,
+   "pred_q_drift": 0.2244785054372489,
+   "min_clearance_m": 0.18506940754524828,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.288",
+    "dq ratio 0.30"
+   ],
+   "tau_peak_Nm": [
+    5.97,
+    10.1,
+    6.33,
+    3.27,
+    1.12,
+    1.34,
+    0.64
+   ],
+   "tau_peak_frac_clamp": 0.116112956731821,
+   "tau_raw_peak_Nm": [
+    6.21,
+    10.34,
+    6.33,
+    3.48,
+    1.12,
+    1.37,
+    0.74
+   ],
+   "rate_limited_frac": 0.05799999999999999,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [
+    "rot_err"
+   ],
+   "pred_ang_rate": 0.751597244456636,
+   "dq_rms": [
+    0.094,
+    0.354,
+    0.21,
+    0.06,
+    0.057,
+    0.428,
+    0.362
+   ],
+   "ref_max_dp_m": 0.0728492672874447,
+   "band": "lo05",
+   "v_ref": 0.45
+  },
+  "left/fwd_ft_taper_lo05_v0.6": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.9211806103079202,
+   "ref_peak_speed_m_s": 0.6,
+   "ref_peak_ang_rate_rad_s": 2.2147527842777133,
+   "pred_pos_err": 0.07123456949066896,
+   "pred_rot_err": 0.30125664304667127,
+   "pred_tcp_speed": 0.385040515269675,
+   "pred_dq_ratio": 0.4141508434069572,
+   "pred_q_drift": 0.29008923129851016,
+   "min_clearance_m": 0.1627864394017335,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.385",
+    "dq ratio 0.41"
+   ],
+   "tau_peak_Nm": [
+    7.69,
+    13.21,
+    8.08,
+    4.86,
+    1.19,
+    1.53,
+    0.65
+   ],
+   "tau_peak_frac_clamp": 0.15179488348242606,
+   "tau_raw_peak_Nm": [
+    7.97,
+    13.51,
+    8.11,
+    4.99,
+    1.23,
+    1.65,
+    0.73
+   ],
+   "rate_limited_frac": 0.09727272727272726,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 1.04597063582355,
+   "dq_rms": [
+    0.127,
+    0.485,
+    0.281,
+    0.104,
+    0.107,
+    0.573,
+    0.493
+   ],
+   "ref_max_dp_m": 0.09713235638325961,
+   "band": "lo05",
+   "v_ref": 0.6
+  },
+  "left/fwd_ft_taper_hi1_v0.3": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.415849585086923,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.1125483812568453,
+   "pred_pos_err": 0.03492941371421003,
+   "pred_rot_err": 0.12737583332617908,
+   "pred_tcp_speed": 0.18064241780947196,
+   "pred_dq_ratio": 0.16447607528027308,
+   "pred_q_drift": 0.07505127079018603,
+   "min_clearance_m": 0.1895181725821816,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.181"
+   ],
+   "tau_peak_Nm": [
+    4.54,
+    7.17,
+    4.4,
+    1.98,
+    0.72,
+    0.93,
+    0.56
+   ],
+   "tau_peak_frac_clamp": 0.08243431125128783,
+   "tau_raw_peak_Nm": [
+    4.59,
+    7.23,
+    4.56,
+    2.32,
+    0.72,
+    1.08,
+    0.6
+   ],
+   "rate_limited_frac": 0.07327272727272728,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.3816902847676876,
+   "dq_rms": [
+    0.047,
+    0.162,
+    0.084,
+    0.011,
+    0.007,
+    0.174,
+    0.143
+   ],
+   "ref_max_dp_m": 0.03367509036104551,
+   "band": "hi1",
+   "v_ref": 0.3
+  },
+  "left/fwd_ft_taper_hi1_v0.45": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.6237743776303846,
+   "ref_peak_speed_m_s": 0.4499999999999999,
+   "ref_peak_ang_rate_rad_s": 1.668822571885268,
+   "pred_pos_err": 0.05265436974808798,
+   "pred_rot_err": 0.18733854842142905,
+   "pred_tcp_speed": 0.27429068441004667,
+   "pred_dq_ratio": 0.2637778381134303,
+   "pred_q_drift": 0.10216830336734217,
+   "min_clearance_m": 0.18946617501147897,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.274",
+    "dq ratio 0.26"
+   ],
+   "tau_peak_Nm": [
+    6.36,
+    10.4,
+    6.35,
+    3.85,
+    1.04,
+    1.13,
+    0.58
+   ],
+   "tau_peak_frac_clamp": 0.11959240634851077,
+   "tau_raw_peak_Nm": [
+    6.42,
+    10.66,
+    6.38,
+    4.01,
+    1.04,
+    1.23,
+    0.62
+   ],
+   "rate_limited_frac": 0.08663636363636365,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6428896805817087,
+   "dq_rms": [
+    0.077,
+    0.261,
+    0.13,
+    0.038,
+    0.016,
+    0.268,
+    0.237
+   ],
+   "ref_max_dp_m": 0.050512635541568277,
+   "band": "hi1",
+   "v_ref": 0.45
+  },
+  "left/fwd_ft_taper_hi1_v0.6": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.831699170173846,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.2250967625136897,
+   "pred_pos_err": 0.07038027455913892,
+   "pred_rot_err": 0.24963517478785713,
+   "pred_tcp_speed": 0.3711066652274054,
+   "pred_dq_ratio": 0.3655852910308888,
+   "pred_q_drift": 0.12880303906106505,
+   "min_clearance_m": 0.18943925758557228,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.371",
+    "dq ratio 0.37"
+   ],
+   "tau_peak_Nm": [
+    8.1,
+    13.89,
+    8.29,
+    5.43,
+    1.22,
+    1.18,
+    0.62
+   ],
+   "tau_peak_frac_clamp": 0.15960904399156747,
+   "tau_raw_peak_Nm": [
+    8.31,
+    14.09,
+    8.29,
+    5.74,
+    1.25,
+    1.37,
+    0.75
+   ],
+   "rate_limited_frac": 0.2170909090909091,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed"
+   ],
+   "pred_ang_rate": 0.9162959761489925,
+   "dq_rms": [
+    0.107,
+    0.362,
+    0.176,
+    0.069,
+    0.037,
+    0.36,
+    0.329
+   ],
+   "ref_max_dp_m": 0.06735018072209102,
+   "band": "hi1",
+   "v_ref": 0.6
+  },
+  "left/fwd_ft_taper_hi05_v0.3": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.21675576092554288,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.0868524078816972,
+   "pred_pos_err": 0.025134222305327532,
+   "pred_rot_err": 0.09704457407676206,
+   "pred_tcp_speed": 0.12731700941101923,
+   "pred_dq_ratio": 0.1154403588674436,
+   "pred_q_drift": 0.05733830484363622,
+   "min_clearance_m": 0.18957231185245582,
+   "gate_ok": true,
+   "gate_why": [],
+   "tau_peak_Nm": [
+    3.82,
+    6.54,
+    3.73,
+    1.98,
+    0.57,
+    0.94,
+    0.56
+   ],
+   "tau_peak_frac_clamp": 0.07873377521988897,
+   "tau_raw_peak_Nm": [
+    3.89,
+    6.59,
+    3.75,
+    2.26,
+    0.57,
+    0.99,
+    0.56
+   ],
+   "rate_limited_frac": 0.053,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.2589806555290766,
+   "dq_rms": [
+    0.035,
+    0.124,
+    0.062,
+    0.003,
+    0.005,
+    0.131,
+    0.104
+   ],
+   "ref_max_dp_m": 0.023588134352332556,
+   "band": "hi05",
+   "v_ref": 0.3
+  },
+  "left/fwd_ft_taper_hi05_v0.45": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.32513364138831435,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.6302786118225456,
+   "pred_pos_err": 0.03763890954315069,
+   "pred_rot_err": 0.1371486489627908,
+   "pred_tcp_speed": 0.19353624777839337,
+   "pred_dq_ratio": 0.18697330894275344,
+   "pred_q_drift": 0.07902951343223075,
+   "min_clearance_m": 0.189509787504182,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.194"
+   ],
+   "tau_peak_Nm": [
+    5.54,
+    10.01,
+    5.33,
+    3.32,
+    0.91,
+    1.02,
+    0.56
+   ],
+   "tau_peak_frac_clamp": 0.11503816630281814,
+   "tau_raw_peak_Nm": [
+    5.56,
+    10.01,
+    5.33,
+    3.67,
+    0.91,
+    1.12,
+    0.7
+   ],
+   "rate_limited_frac": 0.07081818181818182,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.42098572459172706,
+   "dq_rms": [
+    0.06,
+    0.203,
+    0.1,
+    0.021,
+    0.008,
+    0.208,
+    0.179
+   ],
+   "ref_max_dp_m": 0.03538220152849884,
+   "band": "hi05",
+   "v_ref": 0.45
+  },
+  "left/fwd_ft_taper_hi05_v0.6": {
+   "arm": "left",
+   "base": "fwd",
+   "family": "ft_taper",
+   "scale": 0.43351152185108577,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.1737048157633945,
+   "pred_pos_err": 0.05035691532553103,
+   "pred_rot_err": 0.1837877764663221,
+   "pred_tcp_speed": 0.26183685411006374,
+   "pred_dq_ratio": 0.26088599222262343,
+   "pred_q_drift": 0.0984721749949351,
+   "min_clearance_m": 0.18947459506860342,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.262",
+    "dq ratio 0.26"
+   ],
+   "tau_peak_Nm": [
+    7.23,
+    13.46,
+    6.99,
+    4.9,
+    1.22,
+    1.15,
+    0.6
+   ],
+   "tau_peak_frac_clamp": 0.15468242083448885,
+   "tau_raw_peak_Nm": [
+    7.24,
+    13.51,
+    7.02,
+    5.3,
+    1.24,
+    1.21,
+    0.73
+   ],
+   "rate_limited_frac": 0.16836363636363638,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6082352644562569,
+   "dq_rms": [
+    0.085,
+    0.284,
+    0.135,
+    0.045,
+    0.017,
+    0.281,
+    0.253
+   ],
+   "ref_max_dp_m": 0.04717626870466511,
+   "band": "hi05",
+   "v_ref": 0.6
+  },
+  "left/side_ft_taper_lo1_v0.3": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.961585417655675,
+   "ref_peak_speed_m_s": 0.2999999999999999,
+   "ref_peak_ang_rate_rad_s": 1.1099439041394326,
+   "pred_pos_err": 0.0479092031888325,
+   "pred_rot_err": 0.22259299763442783,
+   "pred_tcp_speed": 0.25010782698879314,
+   "pred_dq_ratio": 0.3366688465245161,
+   "pred_q_drift": 0.3077348824164481,
+   "min_clearance_m": 0.18877162027280175,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.250",
+    "dq ratio 0.34"
+   ],
+   "tau_peak_Nm": [
+    4.08,
+    6.58,
+    4.01,
+    2.96,
+    1.09,
+    1.41,
+    0.53
+   ],
+   "tau_peak_frac_clamp": 0.11745099800617405,
+   "tau_raw_peak_Nm": [
+    4.11,
+    6.64,
+    4.03,
+    3.12,
+    1.12,
+    1.41,
+    0.77
+   ],
+   "rate_limited_frac": 0.013363636363636364,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6716864767084153,
+   "dq_rms": [
+    0.114,
+    0.348,
+    0.201,
+    0.081,
+    0.144,
+    0.37,
+    0.236
+   ],
+   "ref_max_dp_m": 0.07158305446741098,
+   "band": "lo1",
+   "v_ref": 0.3
+  },
+  "left/side_ft_taper_lo1_v0.45": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 1.4423781264835125,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.664915856209149,
+   "pred_pos_err": 0.07072443172992939,
+   "pred_rot_err": 0.30979095982148036,
+   "pred_tcp_speed": 0.38400628514897384,
+   "pred_dq_ratio": 0.5332729957321106,
+   "pred_q_drift": 0.42172767915813814,
+   "min_clearance_m": 0.18877474117977672,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.384",
+    "dq ratio 0.53"
+   ],
+   "tau_peak_Nm": [
+    5.54,
+    9.58,
+    5.44,
+    3.5,
+    1.29,
+    1.72,
+    0.65
+   ],
+   "tau_peak_frac_clamp": 0.14342514811675255,
+   "tau_raw_peak_Nm": [
+    5.63,
+    9.72,
+    5.49,
+    3.85,
+    1.31,
+    1.81,
+    0.79
+   ],
+   "rate_limited_frac": 0.04472727272727273,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 1.0893813545072701,
+   "dq_rms": [
+    0.17,
+    0.548,
+    0.307,
+    0.156,
+    0.263,
+    0.563,
+    0.376
+   ],
+   "ref_max_dp_m": 0.10737458170111648,
+   "band": "lo1",
+   "v_ref": 0.45
+  },
+  "left/side_ft_taper_lo1_v0.6": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 1.92317083531135,
+   "ref_peak_speed_m_s": 0.5999999999999998,
+   "ref_peak_ang_rate_rad_s": 2.2198878082788656,
+   "pred_pos_err": 0.09272137470334678,
+   "pred_rot_err": 0.4123089811305604,
+   "pred_tcp_speed": 0.5169441928557859,
+   "pred_dq_ratio": 0.7369577816982084,
+   "pred_q_drift": 0.5509669441480881,
+   "min_clearance_m": 0.16746099354584532,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.517",
+    "dq ratio 0.74"
+   ],
+   "tau_peak_Nm": [
+    6.82,
+    12.62,
+    7.03,
+    4.36,
+    1.53,
+    2.06,
+    0.66
+   ],
+   "tau_peak_frac_clamp": 0.17133262534883784,
+   "tau_raw_peak_Nm": [
+    7.1,
+    12.77,
+    7.03,
+    4.59,
+    1.57,
+    2.22,
+    0.79
+   ],
+   "rate_limited_frac": 0.14945454545454548,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "pred_ang_rate": 1.499191755936743,
+   "dq_rms": [
+    0.224,
+    0.749,
+    0.417,
+    0.24,
+    0.4,
+    0.76,
+    0.519
+   ],
+   "ref_max_dp_m": 0.14316610893482196,
+   "band": "lo1",
+   "v_ref": 0.6
+  },
+  "left/side_ft_taper_lo05_v0.3": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.4605903051539601,
+   "ref_peak_speed_m_s": 0.3,
+   "ref_peak_ang_rate_rad_s": 1.1073763921388566,
+   "pred_pos_err": 0.03587121384556719,
+   "pred_rot_err": 0.16555159920332488,
+   "pred_tcp_speed": 0.18144059055220735,
+   "pred_dq_ratio": 0.24527166008867196,
+   "pred_q_drift": 0.25028172890959166,
+   "min_clearance_m": 0.1887765924162905,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.181"
+   ],
+   "tau_peak_Nm": [
+    4.01,
+    6.61,
+    4.0,
+    2.66,
+    1.0,
+    1.28,
+    0.63
+   ],
+   "tau_peak_frac_clamp": 0.1070423471147447,
+   "tau_raw_peak_Nm": [
+    4.01,
+    6.66,
+    4.0,
+    2.75,
+    1.04,
+    1.28,
+    0.63
+   ],
+   "rate_limited_frac": 0.01572727272727273,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.4635646186994599,
+   "dq_rms": [
+    0.094,
+    0.272,
+    0.158,
+    0.052,
+    0.095,
+    0.292,
+    0.184
+   ],
+   "ref_max_dp_m": 0.048566178191629804,
+   "band": "lo05",
+   "v_ref": 0.3
+  },
+  "left/side_ft_taper_lo05_v0.45": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.6908854577309401,
+   "ref_peak_speed_m_s": 0.45000000000000007,
+   "ref_peak_ang_rate_rad_s": 1.6610645882082853,
+   "pred_pos_err": 0.05395084817542452,
+   "pred_rot_err": 0.2352595401814965,
+   "pred_tcp_speed": 0.27699594444643244,
+   "pred_dq_ratio": 0.3911962403385116,
+   "pred_q_drift": 0.3105714945426217,
+   "min_clearance_m": 0.18877585153679505,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.277",
+    "dq ratio 0.39"
+   ],
+   "tau_peak_Nm": [
+    5.46,
+    9.62,
+    5.43,
+    3.15,
+    1.18,
+    1.52,
+    0.66
+   ],
+   "tau_peak_frac_clamp": 0.126278075596939,
+   "tau_raw_peak_Nm": [
+    5.53,
+    9.76,
+    5.5,
+    3.5,
+    1.21,
+    1.55,
+    0.76
+   ],
+   "rate_limited_frac": 0.03227272727272727,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "rot_err"
+   ],
+   "pred_ang_rate": 0.7174046759429643,
+   "dq_rms": [
+    0.141,
+    0.436,
+    0.244,
+    0.109,
+    0.182,
+    0.448,
+    0.296
+   ],
+   "ref_max_dp_m": 0.0728492672874447,
+   "band": "lo05",
+   "v_ref": 0.45
+  },
+  "left/side_ft_taper_lo05_v0.6": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.9211806103079202,
+   "ref_peak_speed_m_s": 0.6,
+   "ref_peak_ang_rate_rad_s": 2.2147527842777133,
+   "pred_pos_err": 0.0719289724630195,
+   "pred_rot_err": 0.30925334141240013,
+   "pred_tcp_speed": 0.37583936863221384,
+   "pred_dq_ratio": 0.5414444801015172,
+   "pred_q_drift": 0.38448941991460334,
+   "min_clearance_m": 0.18877277739968298,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.376",
+    "dq ratio 0.54"
+   ],
+   "tau_peak_Nm": [
+    6.81,
+    12.67,
+    6.91,
+    4.03,
+    1.37,
+    1.84,
+    0.59
+   ],
+   "tau_peak_frac_clamp": 0.15327227846078492,
+   "tau_raw_peak_Nm": [
+    6.96,
+    12.8,
+    6.99,
+    4.26,
+    1.4,
+    1.84,
+    0.77
+   ],
+   "rate_limited_frac": 0.106,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio",
+    "q_drift"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 1.0128859806298713,
+   "dq_rms": [
+    0.187,
+    0.6,
+    0.329,
+    0.172,
+    0.277,
+    0.604,
+    0.41
+   ],
+   "ref_max_dp_m": 0.09713235638325961,
+   "band": "lo05",
+   "v_ref": 0.6
+  },
+  "left/side_ft_taper_hi1_v0.3": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.415849585086923,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.1125483812568453,
+   "pred_pos_err": 0.03414185209965975,
+   "pred_rot_err": 0.13997023391280178,
+   "pred_tcp_speed": 0.1723883081859473,
+   "pred_dq_ratio": 0.2082478743863446,
+   "pred_q_drift": 0.21877424215919417,
+   "min_clearance_m": 0.18880769441441303,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.172"
+   ],
+   "tau_peak_Nm": [
+    3.87,
+    6.59,
+    3.86,
+    1.57,
+    1.0,
+    1.19,
+    0.6
+   ],
+   "tau_peak_frac_clamp": 0.09917261081156593,
+   "tau_raw_peak_Nm": [
+    3.97,
+    6.68,
+    4.02,
+    1.77,
+    1.0,
+    1.24,
+    0.64
+   ],
+   "rate_limited_frac": 0.03772727272727273,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.429841729366811,
+   "dq_rms": [
+    0.074,
+    0.191,
+    0.098,
+    0.027,
+    0.038,
+    0.186,
+    0.115
+   ],
+   "ref_max_dp_m": 0.03367509036104551,
+   "band": "hi1",
+   "v_ref": 0.3
+  },
+  "left/side_ft_taper_hi1_v0.45": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.6237743776303846,
+   "ref_peak_speed_m_s": 0.4499999999999999,
+   "ref_peak_ang_rate_rad_s": 1.668822571885268,
+   "pred_pos_err": 0.05240764977944561,
+   "pred_rot_err": 0.1982059328552821,
+   "pred_tcp_speed": 0.26530756667074495,
+   "pred_dq_ratio": 0.3371643306789997,
+   "pred_q_drift": 0.2365035712571757,
+   "min_clearance_m": 0.1887878044787025,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.265",
+    "dq ratio 0.34"
+   ],
+   "tau_peak_Nm": [
+    5.78,
+    9.72,
+    5.56,
+    2.75,
+    1.13,
+    1.45,
+    0.55
+   ],
+   "tau_peak_frac_clamp": 0.12102769911773768,
+   "tau_raw_peak_Nm": [
+    5.8,
+    9.94,
+    5.58,
+    3.23,
+    1.19,
+    1.48,
+    0.67
+   ],
+   "rate_limited_frac": 0.06336363636363637,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6407235846654449,
+   "dq_rms": [
+    0.116,
+    0.31,
+    0.154,
+    0.062,
+    0.076,
+    0.293,
+    0.197
+   ],
+   "ref_max_dp_m": 0.050512635541568277,
+   "band": "hi1",
+   "v_ref": 0.45
+  },
+  "left/side_ft_taper_hi1_v0.6": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.831699170173846,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.2250967625136897,
+   "pred_pos_err": 0.07060790960301669,
+   "pred_rot_err": 0.2579926729319507,
+   "pred_tcp_speed": 0.35874523183426527,
+   "pred_dq_ratio": 0.46833434337366475,
+   "pred_q_drift": 0.26209567561291947,
+   "min_clearance_m": 0.18877735755204225,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.359",
+    "dq ratio 0.47"
+   ],
+   "tau_peak_Nm": [
+    7.32,
+    12.89,
+    7.16,
+    3.99,
+    1.32,
+    1.68,
+    0.6
+   ],
+   "tau_peak_frac_clamp": 0.14812841706357852,
+   "tau_raw_peak_Nm": [
+    7.43,
+    13.18,
+    7.17,
+    4.36,
+    1.35,
+    1.71,
+    0.72
+   ],
+   "rate_limited_frac": 0.18500000000000003,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "exceeds_x05_caps": [
+    "pos_err",
+    "rot_err",
+    "tcp_speed",
+    "dq_ratio"
+   ],
+   "pred_ang_rate": 0.8939468333043323,
+   "dq_rms": [
+    0.16,
+    0.433,
+    0.211,
+    0.103,
+    0.124,
+    0.4,
+    0.279
+   ],
+   "ref_max_dp_m": 0.06735018072209102,
+   "band": "hi1",
+   "v_ref": 0.6
+  },
+  "left/side_ft_taper_hi05_v0.3": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.21675576092554288,
+   "ref_peak_speed_m_s": 0.29999999999999993,
+   "ref_peak_ang_rate_rad_s": 1.0868524078816972,
+   "pred_pos_err": 0.024548116558376635,
+   "pred_rot_err": 0.10997131657354432,
+   "pred_tcp_speed": 0.1191668662659912,
+   "pred_dq_ratio": 0.1420728915446725,
+   "pred_q_drift": 0.21565276177115522,
+   "min_clearance_m": 0.18884239968749547,
+   "gate_ok": true,
+   "gate_why": [],
+   "tau_peak_Nm": [
+    3.48,
+    6.08,
+    3.23,
+    1.26,
+    0.93,
+    1.07,
+    0.55
+   ],
+   "tau_peak_frac_clamp": 0.0894050735779105,
+   "tau_raw_peak_Nm": [
+    3.49,
+    6.1,
+    3.24,
+    1.73,
+    0.93,
+    1.09,
+    0.8
+   ],
+   "rate_limited_frac": 0.04390909090909091,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.31117797423030835,
+   "dq_rms": [
+    0.059,
+    0.144,
+    0.072,
+    0.014,
+    0.025,
+    0.141,
+    0.08
+   ],
+   "ref_max_dp_m": 0.023588134352332556,
+   "band": "hi05",
+   "v_ref": 0.3
+  },
+  "left/side_ft_taper_hi05_v0.45": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.32513364138831435,
+   "ref_peak_speed_m_s": 0.44999999999999996,
+   "ref_peak_ang_rate_rad_s": 1.6302786118225456,
+   "pred_pos_err": 0.03680627910410551,
+   "pred_rot_err": 0.1440481004016616,
+   "pred_tcp_speed": 0.18679343141199725,
+   "pred_dq_ratio": 0.23664797948161978,
+   "pred_q_drift": 0.2245398830901012,
+   "min_clearance_m": 0.1888186243206019,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.187"
+   ],
+   "tau_peak_Nm": [
+    4.98,
+    9.33,
+    4.64,
+    2.62,
+    1.06,
+    1.28,
+    0.66
+   ],
+   "tau_peak_frac_clamp": 0.10728538519578075,
+   "tau_raw_peak_Nm": [
+    4.99,
+    9.34,
+    4.64,
+    2.89,
+    1.06,
+    1.3,
+    0.76
+   ],
+   "rate_limited_frac": 0.053,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.45671454332085404,
+   "dq_rms": [
+    0.092,
+    0.239,
+    0.117,
+    0.04,
+    0.046,
+    0.226,
+    0.146
+   ],
+   "ref_max_dp_m": 0.03538220152849884,
+   "band": "hi05",
+   "v_ref": 0.45
+  },
+  "left/side_ft_taper_hi05_v0.6": {
+   "arm": "left",
+   "base": "side",
+   "family": "ft_taper",
+   "scale": 0.43351152185108577,
+   "ref_peak_speed_m_s": 0.5999999999999999,
+   "ref_peak_ang_rate_rad_s": 2.1737048157633945,
+   "pred_pos_err": 0.049959426350030076,
+   "pred_rot_err": 0.18701070927776814,
+   "pred_tcp_speed": 0.253183961083497,
+   "pred_dq_ratio": 0.33267850905714996,
+   "pred_q_drift": 0.23718978756183096,
+   "min_clearance_m": 0.18879987043220064,
+   "gate_ok": false,
+   "gate_why": [
+    "TCP speed 0.253",
+    "dq ratio 0.33"
+   ],
+   "tau_peak_Nm": [
+    6.54,
+    12.51,
+    6.14,
+    3.94,
+    1.24,
+    1.35,
+    0.59
+   ],
+   "tau_peak_frac_clamp": 0.1437373053407096,
+   "tau_raw_peak_Nm": [
+    6.56,
+    12.58,
+    6.15,
+    4.18,
+    1.24,
+    1.48,
+    0.66
+   ],
+   "rate_limited_frac": 0.12072727272727274,
+   "clamped_frac": 0.0,
+   "exceeds_caps": [
+    "pos_err",
+    "tcp_speed"
+   ],
+   "exceeds_x05_caps": [],
+   "pred_ang_rate": 0.6056318867973431,
+   "dq_rms": [
+    0.127,
+    0.335,
+    0.161,
+    0.07,
+    0.078,
+    0.311,
+    0.211
+   ],
+   "ref_max_dp_m": 0.04717626870466511,
+   "band": "hi05",
+   "v_ref": 0.6
+  }
+ }
+}
