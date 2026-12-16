@@ -212,6 +212,10 @@ class FrankaDuoEnv(DefaultFR3DualMultiHardwareEnv):
         cfg.robot_cfgs["right"].tcp_offset = rcs.GRIPPER_TCP_OFFSETS[common.GripperType.Robotiq2F85]
         cfg.robot_cfgs["left"].q_home = rcs.HOME_POSITIONS["FR3_DUO_LEFT"]
         cfg.robot_cfgs["right"].q_home = rcs.HOME_POSITIONS["FR3_DUO_RIGHT"]
+        # OSC nullspace posture: the default is a single-arm upright posture, up to 1.7 rad
+        # from the duo rest poses on the ~50 deg tilted mount, so pull towards each arm's home.
+        cfg.robot_cfgs["left"].nullspace_q = np.asarray(rcs.HOME_POSITIONS["FR3_DUO_LEFT"], dtype=float)
+        cfg.robot_cfgs["right"].nullspace_q = np.asarray(rcs.HOME_POSITIONS["FR3_DUO_RIGHT"], dtype=float)
         cfg.gripper_cfgs = {
             "left": RobotiQ2F85GripperConfig(
                 serial_number=self.left_gripper_serial_number,

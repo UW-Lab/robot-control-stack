@@ -440,9 +440,9 @@ void Franka::osc() {
   Kd_p << Kp_p.cwiseSqrt() * 2.0;
   Kd_r << Kp_r.cwiseSqrt() * 2.0;
 
-  static_q_task_ << 0.09017809387254755, -0.9824203501652151,
-      0.030509718397568178, -2.694229634937343, 0.057700675144720104,
-      1.860298714876101, 0.8713759453244422;
+  static_q_task_ = this->m_cfg.nullspace_q;
+  const double nullspace_kp = this->m_cfg.nullspace_kp;
+  const double nullspace_kd = this->m_cfg.nullspace_kd;
 
   // The manual residual mass matrix to add on the internal mass matrix
   residual_mass_vec_ << 0.0, 0.0, 0.0, 0.0, 0.1, 0.5, 0.5;
@@ -578,7 +578,8 @@ void Franka::osc() {
                         (Kp_r * ori_error - Kd_r * (jacobian_ori * dq)));
 
       // nullspace control
-      tau_d << tau_d + Nullspace * (static_q_task_ - q);
+      tau_d << tau_d + Nullspace * (nullspace_kp * (static_q_task_ - q) -
+                                    nullspace_kd * dq);
 
       // Add joint avoidance potential
       Eigen::Matrix<double, 7, 1> avoidance_force;

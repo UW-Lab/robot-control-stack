@@ -117,6 +117,9 @@ class FrankaConfig(rcs._core.common.RobotConfig):
     kp: numpy.ndarray[tuple[typing.Literal[7]], numpy.dtype[numpy.float64]]
     kp_p: numpy.ndarray[tuple[typing.Literal[3]], numpy.dtype[numpy.float64]]
     kp_r: float
+    nullspace_kp: float
+    nullspace_kd: float
+    nullspace_q: numpy.ndarray[tuple[typing.Literal[7]], numpy.dtype[numpy.float64]]
     load_parameters: FrankaLoad | None
     policy_rate: int
     speed_factor: float
@@ -303,6 +306,8 @@ class RobotState:
     def tau_ext_hat_filtered(self) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]: ...
     @property
     def theta(self) -> typing.Annotated[list[float], pybind11_stubgen.typing_ext.FixedSize(7)]: ...
+    @property
+    def time(self) -> float: ...
 
 class FR3Config(FrankaConfig):
     def __init__(

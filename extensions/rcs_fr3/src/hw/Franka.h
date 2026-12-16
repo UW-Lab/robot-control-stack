@@ -53,6 +53,18 @@ struct FrankaConfig : common::RobotConfig {
   // values from deoxys/config/osc-position-controller.yml
   Eigen::Vector3d kp_p = (Eigen::Vector3d() << 150., 150., 150.).finished();
   double kp_r = 250.0;
+  // OSC nullspace posture, stiffness and damping:
+  // tau += N * (nullspace_kp * (nullspace_q - q) - nullspace_kd * dq).
+  // nullspace_kd = 0 is the old behaviour (no damping). The default posture is deoxys' single-arm,
+  // upright-mount posture; tilted mounts (e.g. the FR3 duo) should set their
+  // own rest pose.
+  common::Vector7d nullspace_q =
+      (common::Vector7d() << 0.09017809387254755, -0.9824203501652151,
+       0.030509718397568178, -2.694229634937343, 0.057700675144720104,
+       1.860298714876101, 0.8713759453244422)
+          .finished();
+  double nullspace_kp = 1.0;
+  double nullspace_kd = 0.0;
   std::optional<FrankaLoad> load_parameters = std::nullopt;
   std::optional<common::Pose> world_to_robot = std::nullopt;
   common::Pose tcp_offset = common::Pose::Identity();

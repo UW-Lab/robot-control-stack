@@ -104,7 +104,10 @@ PYBIND11_MODULE(_core, m) {
       //                 &franka::RobotState::last_motion_errors)
       .def_readonly("control_command_success_rate",
                     &franka::RobotState::control_command_success_rate)
-      //   .def_readonly("time", &franka::RobotState::time)
+      // franka::Duration has no type caster, expose it in seconds
+      .def_property_readonly(
+          "time",
+          [](const franka::RobotState& s) { return s.time.toSec(); })
       .def_readonly("robot_mode", &franka::RobotState::robot_mode);
 
   py::object robot_state =
@@ -136,6 +139,9 @@ PYBIND11_MODULE(_core, m) {
                      &rcs::hw::FrankaConfig::allow_high_collision)
       .def_readwrite("kp_p", &rcs::hw::FrankaConfig::kp_p)
       .def_readwrite("kp_r", &rcs::hw::FrankaConfig::kp_r)
+      .def_readwrite("nullspace_q", &rcs::hw::FrankaConfig::nullspace_q)
+      .def_readwrite("nullspace_kp", &rcs::hw::FrankaConfig::nullspace_kp)
+      .def_readwrite("nullspace_kd", &rcs::hw::FrankaConfig::nullspace_kd)
       .def_readwrite("load_parameters", &rcs::hw::FrankaConfig::load_parameters)
       .def_readwrite("world_to_robot", &rcs::hw::FrankaConfig::world_to_robot)
       .def_property(
