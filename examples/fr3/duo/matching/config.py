@@ -41,15 +41,17 @@ REAL = {
 # --- OSC matching (osc_sysid_plan.md §2): RCS Franka::osc on the real arm, its port (osc.py) in sim.
 # Logs carry OSC_CONFIG_VERSION instead of CONFIG_VERSION; never mix the two in one comparison.
 # v1 (until 2026-12-15): nullspace_kp 1, no nullspace damping. v2: kp 10, kd 2 sqrt(10) (ns_sweep.py,
-# osc_sysid_plan.md §2.6). Logs carry their own gains (backend_cfg.osc); replays use them (osc.ocfg_from_meta).
-OSC_CONFIG_VERSION = "osc-20hz-v2"
+# osc_sysid_plan.md §2.6). v3 (2026-12-16): same gains, nullspace target = the joint posture at each OSC
+# start instead of the duo home (at task bases far from home, the home target drifted the posture 0.4-0.5 rad
+# per run). Logs carry their own settings (backend_cfg.osc); replays use them (osc.ocfg_from_meta).
+OSC_CONFIG_VERSION = "osc-20hz-v3"
 OSC = {
     "async_control": True,
     "policy_rate": FREQ,
     "blocking_move_on_start": False,
     "kp_p": [150.0, 150.0, 150.0],  # RCS defaults (deoxys)
     "kp_r": 250.0,
-    "nullspace_q": "FR3_DUO_<ARM> home",  # set by FrankaDuoEnv
+    "nullspace_q_mode": "osc_start",  # q at each OSC start (v3); "fixed" = FrankaDuoEnv's duo home (v1, v2)
     "nullspace_kp": 10.0,
     "nullspace_kd": 2.0 * 10.0 ** 0.5,  # needs rcs_fr3 with FrankaConfig.nullspace_kd
     "tcp_offset": "identity",  # control and log the flange; the Robotiq TCP is not calibrated

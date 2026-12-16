@@ -85,6 +85,8 @@ class SimOSCRunnerBackend(SimOSCBackend):
     def command_pose(self, T):
         if self.mode != "osc":
             self.interp = PoseInterp(self.ocfg.policy_rate, self.ocfg.traj_rate)  # fresh OSC
+            if self.ocfg.nullspace_q_mode == "osc_start":
+                self.q_ns = self.sim.data.qpos[self.qadr].copy()
             self.mode = "osc"
         SimOSCBackend.command(self, T)
 
@@ -109,8 +111,10 @@ class RealOSCBackend(RealBackend):
         if not np.allclose(np.asarray(rcfg.nullspace_q), home):
             raise RuntimeError(f"nullspace_q {np.asarray(rcfg.nullspace_q)} is not the duo home {home}: "
                                "rcs_fr3 too old or FrankaDuoEnv changed")
+        self.ns_mode = OSC.get("nullspace_q_mode", "fixed")
         self.osc_cfg = {"kp_p": list(rcfg.kp_p), "kp_r": rcfg.kp_r, "nullspace_q": list(rcfg.nullspace_q),
-                        "nullspace_kp": rcfg.nullspace_kp, "nullspace_kd": rcfg.nullspace_kd, "tcp_offset": "identity"}
+                        "nullspace_q_mode": self.ns_mode, "nullspace_kp": rcfg.nullspace_kp,
+                        "nullspace_kd": rcfg.nullspace_kd, "tcp_offset": "identity"}
 
     def __init__(self, arm: str):
         self.arm_name = arm
@@ -134,7 +138,14 @@ class RealOSCBackend(RealBackend):
     def command_pose(self, T):
         from rcs import common
 
+        fresh = self.mode != "osc"
         self._switch("osc")
+        if fresh and self.ns_mode == "osc_start":
+            # Franka::osc() reads m_cfg.nullspace_q when its thread starts, so set it right before
+            c = self.robot.get_config()
+            c.nullspace_q = np.array(self.robot.get_state().robot_state.q, dtype=float)
+            self.robot.set_config(c)
+            self.q_ns = np.asarray(c.nullspace_q)
         self.robot.set_cartesian_position(common.Pose(np.ascontiguousarray(T, dtype=float)))
         if not self.started:
             self.started = True

@@ -18,7 +18,7 @@ Revision of the Dec 16 draft ("FR3 duo deployment plan on RCS") against what the
 
 ## Summary
 
-Deploy on RCS's FrankaDuoEnv, through our `LabFrankaDuoEnv`, in `ControlMode.CARTESIAN_TQuat` with async control. RCS's own 1 kHz `osc()` then runs on each arm, under exactly the configuration the sysid was identified with: **osc-20hz-v2 at 20 Hz, controlling the flange** **[changed]**.
+Deploy on RCS's FrankaDuoEnv, through our `LabFrankaDuoEnv`, in `ControlMode.CARTESIAN_TQuat` with async control. RCS's own 1 kHz `osc()` then runs on each arm, under the configuration the sysid was identified with: **osc-20hz-v3 at 20 Hz, controlling the flange** **[changed]** (v3 = v2's gains with the nullspace target at each episode's start posture **[§9]**).
 
 One thin layer goes on top: an action adapter. It owns the clock, converts the policy's TCP poses to flange poses, clips, runs the safety checks, and logs in a format the sysid tools can replay. Only the action source changes between stages: log replay, precomputed chunks, live policy.
 
@@ -46,12 +46,12 @@ Everything below is what `fit-osc-v2.x` was identified and validated under: thre
 | Rate **[changed]** | **20 Hz** `policy_rate` = env step = adapter tick; 500 Hz interpolator | Every sysid log and fit is at 20 Hz. The interpolator's velocity staircase depends on the rate, so 30 Hz is unvalidated. IsaacLab trains at 20 Hz too |
 | Control point **[changed]** | **Flange**: `tcp_offset = identity`, Desk F_T_EE = identity | The sysid runner enforces both. A TCP offset changes J and Λ, and with them the closed-loop dynamics. The policy's TCP poses are converted in the adapter |
 | Task gains | kp_p 150 per axis, kp_r 250, kd = 2√kp | The closed loop is ≈ 2 Hz; it sets the lag (see tracking error) |
-| Nullspace **[changed]** | q_ns = each arm's duo home (`FR3_DUO_LEFT/RIGHT`), **kp 10, kd 2√10 = 6.32** | FrankaDuoEnv sets q_ns but leaves kp 1 / kd 0 (osc-v1). With v1 the elbow drifts 51 mrad on the multisine; with v2, 17 |
+| Nullspace **[changed]** | **q_ns = the joint posture when the OSC starts (each episode)**, **kp 10, kd 2√10 = 6.32** | FrankaDuoEnv sets q_ns = duo home and leaves kp 1 / kd 0 (osc-v1). With v1 the elbow drifts 51 mrad on the multisine; with v2, 17. **[§9]** With q_ns = home, an arm working at the table (up to 1 rad from home) drifts 0.4–0.5 rad per 20–40 s while the TCP holds; with q_ns = start posture, 0.05–0.1 rad (`osc-20hz-v3`). Set `FrankaConfig.nullspace_q` = measured q via `set_config` right before each OSC start (as `RealOSCBackend` does) |
 | Internal constants | residual mass [0,0,0,0,0.1,0.5,0.5], deadbands 0.1 mm / 5 mrad, Coriolis on, joint-limit avoidance on | In the twin and the YAML; not exposed in FrankaConfig (fine, they are constants) |
 | Torque path | 87 / 12 Nm clamp; effective rate limit 300 Nm/s | Part of the plant model |
 | Desk: mounting **[changed]** | right roll 51.2°, pitch −10°, yaw 26.6°; left mirrored (−51.2 / −10 / −26.6) | The control box's gravity compensation uses this. Wrong values bias every hold. **[§9]** The calibrated relative pose of the bases is 1.4° from CAD; that's ≤ 2 % of gravity torque, absorbed by the fitted bias, so Desk stays at CAD |
 | Desk: payload **[changed]** | 1.204 kg, CoM (0.0149, 0.0002, 0.0423) m in the flange frame, on **both** arms | Robotiq 0.893 + D405 mount 0.235 + D405 0.076 kg. Not just the 2F-85 |
-| Sysid model | `fit-osc-v2.1` | Recorded per episode with the config version `osc-20hz-v2` |
+| Sysid model | `fit-osc-v2.1` | Recorded per episode with the config version `osc-20hz-v3` |
 
 ### One OSC config [changed]
 
@@ -60,9 +60,9 @@ Today two places configure the OSC:
 - `osc_runner.RealOSCBackend._configure` overrides the gains, the nullspace kp/kd and the TCP, and asserts them.
 
 A deploy env built on the stock FrankaDuoEnv would silently run osc-v1 with a TCP offset. Fix:
-- Move the osc-20hz-v2 settings into one function, `osc_config(rcfg, arm)` in `duo_config.py`, used by both the sysid runner and `deploy/env.py`.
+- Move the osc-20hz-v3 settings into one function, `osc_config(rcfg, arm)` in `duo_config.py`, used by both the sysid runner and `deploy/env.py`.
 - At connect, assert:
-  - kp_p, kp_r, nullspace q/kp/kd
+  - kp_p, kp_r, nullspace kp/kd, and q_ns == the measured start posture
   - `tcp_offset == identity` and Desk F_T_EE == identity
   - policy_rate == 20
   - the Desk mounting and payload read back over the Desk API (read-only)

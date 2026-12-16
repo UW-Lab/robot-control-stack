@@ -45,6 +45,7 @@ class OSCConfig:
     traj_rate: int = 500
     residual_mass: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0, 0.0, 0.1, 0.5, 0.5])
     nullspace_q: list[float] | None = None  # None: the arm's duo home (FrankaDuoEnv); DEOXYS_NULLSPACE_Q: old default
+    nullspace_q_mode: str = "fixed"  # "fixed": nullspace_q; "osc_start": the joint posture at each OSC start (v3)
     nullspace_kp: float = 1.0
     nullspace_kd: float = 0.0  # tau += N (kp (q_ns - q) - kd dq); 0 = osc-20hz-v1 (no damping)
     pos_deadband: float = 1e-4  # [m]
@@ -167,7 +168,12 @@ class SimOSCBackend(SimBackend):
         self.Kd = np.diag(2.0 * np.sqrt(oc.kp_p))
         self.Kr = np.eye(3) * oc.kp_r
         self.Kdr = np.eye(3) * 2.0 * np.sqrt(oc.kp_r)
-        self.q_ns = np.asarray(oc.nullspace_q if oc.nullspace_q is not None else q_home(self.arm), dtype=float)
+        if oc.nullspace_q_mode == "osc_start":
+            self.q_ns = np.asarray(q0, dtype=float).copy()  # a replay segment starts its OSC at q0
+        elif oc.nullspace_q_mode == "fixed":
+            self.q_ns = np.asarray(oc.nullspace_q if oc.nullspace_q is not None else q_home(self.arm), dtype=float)
+        else:
+            raise ValueError(f"nullspace_q_mode {oc.nullspace_q_mode!r}")
         self.residual = np.diag(oc.residual_mass)
         self.avoid_w = np.array([1.0, 1, 1, 1, 1, 10, 10])
         self.Mfull = np.zeros((m.nv, m.nv))
@@ -309,16 +315,18 @@ def current_ocfg() -> dict:
     from config import OSC
 
     return {"kp_p": list(OSC["kp_p"]), "kp_r": OSC["kp_r"], "nullspace_kp": OSC["nullspace_kp"],
-            "nullspace_kd": OSC.get("nullspace_kd", 0.0)}
+            "nullspace_kd": OSC.get("nullspace_kd", 0.0), "nullspace_q_mode": OSC.get("nullspace_q_mode", "fixed")}
 
 
 def ocfg_from_meta(meta: dict) -> OSCConfig:
     """The controller settings a real log ran with (run_metadata()["osc"] / backend_cfg["osc"]); logs from
-    before nullspace_kd existed are osc-20hz-v1, i.e. kd = 0."""
+    before nullspace_kd existed are osc-20hz-v1, i.e. kd = 0; before nullspace_q_mode, the target was the
+    fixed duo home (v1, v2)."""
     m = meta.get("meta", meta)
     o = (m.get("backend_cfg") or {}).get("osc") or m.get("osc") or {}
     return OSCConfig(kp_p=list(o.get("kp_p", [150.0] * 3)), kp_r=float(o.get("kp_r", 250.0)),
-                     nullspace_kp=float(o.get("nullspace_kp", 1.0)), nullspace_kd=float(o.get("nullspace_kd", 0.0)))
+                     nullspace_kp=float(o.get("nullspace_kp", 1.0)), nullspace_kd=float(o.get("nullspace_kd", 0.0)),
+                     nullspace_q_mode=str(o.get("nullspace_q_mode", "fixed")))
 
 
 def osc_cfg(arm: str, **plant) -> SimMatchConfig:
