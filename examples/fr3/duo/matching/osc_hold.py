@@ -52,7 +52,14 @@ def base_poses(arm: str, names: list[str]) -> dict[str, np.ndarray]:
     sign = np.ones(7) if arm == "right" else MIRROR
     chk, out = Checker(arm), {}
     for n in names:
-        q = q_home(arm) + sign * np.asarray(CART_BASES[n], dtype=float)
+        if n in CART_BASES:
+            q = q_home(arm) + sign * np.asarray(CART_BASES[n], dtype=float)
+        else:  # a recorded task-workspace base (task_bases.py)
+            from task_bases import task_q
+            q = task_q(arm, n)
+            if q is None:
+                print(f"  SKIP {n}: no task base '{n}' for the {arm} arm (task_bases.py record)")
+                continue
         ok, msg = chk.pose_ok(q, 0.05)
         if ok:
             ok, pmsg = chk.path_ok(q_home(arm), q)

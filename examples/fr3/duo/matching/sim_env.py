@@ -7,7 +7,9 @@ gravity compensation on, Robotiq + D405 mount attached as payload.
 
 from __future__ import annotations
 
+import sys
 import warnings
+from pathlib import Path
 from dataclasses import asdict, dataclass, field
 
 import mujoco as mj
@@ -15,6 +17,9 @@ import numpy as np
 from rcs._core.sim import SimConfig
 from rcs.envs.base import ControlMode, RelativeTo
 from rcs.envs.configs import EmptyWorldFR3Duo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # duo_config.py
+from duo_config import apply_calibrated_mount  # noqa: E402
 
 ARMS = ("left", "right")
 FREQUENCY = 20
@@ -61,7 +66,7 @@ class SimMatchConfig:
 def make_sim_env(mcfg: SimMatchConfig | None = None):
     mcfg = mcfg or SimMatchConfig()
     creator = EmptyWorldFR3Duo()
-    cfg = creator.config()
+    cfg = apply_calibrated_mount(creator.config())  # right arm at its calibrated pose (duo_config.py)
     cfg.sim_cfg = SimConfig(async_control=True, realtime=False, frequency=mcfg.frequency)
     cfg.control_mode = ControlMode.JOINTS
     cfg.relative_to = RelativeTo.NONE

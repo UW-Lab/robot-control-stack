@@ -255,7 +255,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--backend", choices=["sim", "real"], default="sim")
     ap.add_argument("--arm", choices=list(ARMS), default="right")
-    ap.add_argument("--bases", nargs="*", default=list(CART_BASES), choices=list(CART_BASES))
+    from task_bases import names as task_base_names
+    ap.add_argument("--bases", nargs="*", default=list(CART_BASES), choices=list(CART_BASES) + task_base_names(),
+                    help="built-in bases and recorded task bases (task_bases.py)")
     ap.add_argument("--families", nargs="*", default=list(FAMILIES), choices=list(FAMILIES) + list(FT_FAMILIES))
     ap.add_argument("--only", default="*", help="glob on <base>_<name>, e.g. 'side_rot_*'")
     ap.add_argument("--from", dest="start", help="resume from this trajectory (full name, e.g. fwd_rot_y_sines)")
@@ -277,7 +279,7 @@ def main():
         return
 
     print(f"[checks] {args.arm} arm, other arm assumed at home, {OSC_CONFIG_VERSION}, {SUITE_VERSION}")
-    bases = base_poses(args.arm, sorted({b for b, _ in seq}, key=list(CART_BASES).index))
+    bases = base_poses(args.arm, list(dict.fromkeys(b for b, _ in seq)))
     seq = [(b, n) for b, n in seq if b in bases]
     print(f"[prediction] {len(seq)} trajectories, RCS OSC on the joint-fit plant (sim), one process per base")
     t = time.time()

@@ -1,0 +1,206 @@
+{
+ "right": {
+  "real": "gripper_20261216-004650_real_right.json",
+  "sim": "gripper_20261216-003810_sim_right.json",
+  "table": {
+   "0:open": {
+    "latency_s": {
+     "real": null,
+     "sim": null
+    },
+    "t10_90_s": {
+     "real": null,
+     "sim": null
+    },
+    "t_settle_s": {
+     "real": null,
+     "sim": null
+    },
+    "final": {
+     "real": 1.0,
+     "sim": 1.0
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim": null
+    }
+   },
+   "1:grasp after open": {
+    "latency_s": {
+     "real": 0.07211481500416994,
+     "sim": 0.0040000000000000036
+    },
+    "t10_90_s": {
+     "real": 0.657387130020652,
+     "sim": 0.2180000000000002
+    },
+    "t_settle_s": {
+     "real": 0.8714697959949262,
+     "sim": 0.4219999999999906
+    },
+    "final": {
+     "real": 0.009176470588235295,
+     "sim": 0.17686933773896962
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim": null
+    }
+   },
+   "2:open after grasp": {
+    "latency_s": {
+     "real": 0.07107747404370457,
+     "sim": 0.0019999999999997797
+    },
+    "t10_90_s": {
+     "real": 0.6720011479919776,
+     "sim": 0.217999999999976
+    },
+    "t_settle_s": {
+     "real": 0.9027254310203716,
+     "sim": 0.4239999999999533
+    },
+    "final": {
+     "real": 1.0,
+     "sim": 1.0
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim": null
+    }
+   },
+   "3:width_0.5 after open": {
+    "latency_s": {
+     "real": 0.07226534403162077,
+     "sim": 0.0039999999999995595
+    },
+    "t10_90_s": {
+     "real": 0.318902603990864,
+     "sim": 0.22199999999997555
+    },
+    "t_settle_s": {
+     "real": 0.456745792995207,
+     "sim": 0.3759999999999586
+    },
+    "final": {
+     "real": 0.5001176470588236,
+     "sim": 0.58822750507142
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim": null
+    }
+   },
+   "4:width_0.25 after width_0.5": {
+    "latency_s": {
+     "real": 0.05593565199524164,
+     "sim": 0.005999999999999339
+    },
+    "t10_90_s": {
+     "real": 0.14484018395887688,
+     "sim": 0.21999999999997577
+    },
+    "t_settle_s": {
+     "real": 0.24881098000332713,
+     "sim": 0.3059999999999663
+    },
+    "final": {
+     "real": 0.25235294117647056,
+     "sim": 0.3812257924506471
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim": null
+    }
+   },
+   "5:width_0.75 after width_0.25": {
+    "latency_s": {
+     "real": 0.08621917699929327,
+     "sim": 0.0039999999999995595
+    },
+    "t10_90_s": {
+     "real": 0.3526067469501868,
+     "sim": 0.21999999999997577
+    },
+    "t_settle_s": {
+     "real": 0.503821415011771,
+     "sim": 0.3759999999999586
+    },
+    "final": {
+     "real": 0.7524705882352941,
+     "sim": 0.7952266569312678
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim": 0.21399999999997643
+    }
+   },
+   "6:open after width_0.75": {
+    "latency_s": {
+     "real": 0.07210373500129208,
+     "sim": 0.005999999999999339
+    },
+    "t10_90_s": {
+     "real": 0.17721956101013348,
+     "sim": 0.21199999999999708
+    },
+    "t_settle_s": {
+     "real": 0.2792798139853403,
+     "sim": 0.28600000000001646
+    },
+    "final": {
+     "real": 1.0,
+     "sim": 1.0
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim": null
+    }
+   },
+   "object_grasp": {
+    "latency_s": {
+     "real": 0.07232002296950668,
+     "sim": null
+    },
+    "t10_90_s": {
+     "real": 0.3522711209952831,
+     "sim": null
+    },
+    "t_settle_s": {
+     "real": 0.4907324039959349,
+     "sim": null
+    },
+    "final": {
+     "real": 0.468,
+     "sim": null
+    },
+    "t_contact_s": {
+     "real": 0.5196593219880015,
+     "sim": null
+    }
+   },
+   "object_open": {
+    "latency_s": {
+     "real": 0.07286218804074451,
+     "sim": null
+    },
+    "t10_90_s": {
+     "real": 0.3641287540085614,
+     "sim": null
+    },
+    "t_settle_s": {
+     "real": 0.5354846580303274,
+     "sim": null
+    },
+    "final": {
+     "real": 1.0,
+     "sim": null
+    },
+    "t_contact_s": {
+     "real": null,
+     "sim": null
+    }
+   }
+  }
+ }
+}

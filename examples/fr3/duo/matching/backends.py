@@ -369,6 +369,50 @@ class Checker:
         rlim = np.asarray(rcs.ROBOTS[rcs.common.RobotType.FR3].joint_limits)
         self.lo = np.maximum(CTRL_Q_MIN + LIMIT_MARGIN, rlim[0] + 0.02)
         self.hi = np.minimum(CTRL_Q_MAX - LIMIT_MARGIN, rlim[1] - 0.02)
+        self.table = self._load_table()
+
+    @staticmethod
+    def _load_table():
+        """The calibrated table plane (calib.py -> reports/calib.json, sim world frame), or None. The duo
+        scene has no table; with one calibrated, every clearance check also keeps the arm above it."""
+        import json
+
+        from metrics import REPORT_DIR
+        f = REPORT_DIR / "calib.json"
+        if not f.exists():
+            return None
+        rep = json.loads(f.read_text())
+        t = [v for k, v in rep.items() if k.startswith("table_from_")]
+        if not t:
+            return None
+        return np.mean([v["point_world"] for v in t], 0), np.mean([v["normal_world"] for v in t], 0)
+
+    def table_distance(self) -> tuple[float, str]:
+        """Lowest point of the arm's collision geoms above the table plane (exact for meshes, spheres,
+        capsules and boxes; other primitives by their bounding sphere)."""
+        p0, n = self.table
+        n = n / np.linalg.norm(n)
+        m, d = self.m, self.d
+        best, name = np.inf, ""
+        for g in self.own:
+            R, c = d.geom_xmat[g].reshape(3, 3), d.geom_xpos[g]
+            t, size = m.geom_type[g], m.geom_size[g]
+            h = float(n @ (c - p0))
+            if t == mj.mjtGeom.mjGEOM_MESH:
+                k = m.geom_dataid[g]
+                v = m.mesh_vert[m.mesh_vertadr[k]:m.mesh_vertadr[k] + m.mesh_vertnum[k]]
+                dist = h + float(np.min(v @ (R.T @ n)))
+            elif t == mj.mjtGeom.mjGEOM_SPHERE:
+                dist = h - size[0]
+            elif t == mj.mjtGeom.mjGEOM_CAPSULE:
+                dist = h - abs(float(R[:, 2] @ n)) * size[1] - size[0]
+            elif t == mj.mjtGeom.mjGEOM_BOX:
+                dist = h - float(np.abs(R.T @ n) @ size[:3])
+            else:
+                dist = h - m.geom_rbound[g]
+            if dist < best:
+                best, name = dist, m.body(m.geom_bodyid[g]).name
+        return best, f"{name} <-> table"
 
     def clearance(self, q: np.ndarray) -> tuple[float, str]:
         other = [a for a in ARMS if a != self.arm][0]
@@ -381,6 +425,11 @@ class Checker:
                 if dist < best:
                     best = dist
                     pair = f"{self.m.body(self.m.geom_bodyid[g1]).name} <-> {self.m.body(self.m.geom_bodyid[g2]).name}"
+        if self.table is not None:
+            mj.mj_kinematics(self.m, self.d)
+            tb = self.table_distance()
+            if tb[0] < best:
+                best, pair = tb
         return best, pair
 
     def limits_ok(self, *qs: np.ndarray) -> tuple[bool, str]:

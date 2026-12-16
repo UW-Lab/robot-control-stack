@@ -1,6 +1,6 @@
 # FR3 duo: OSC matching, sim-to-sim and IsaacLab sysid
 
-Dec 14, 2026 · @daphc · RCS `controller-matching` (`d1235d4c` + uncommitted `rcs_fr3` nullspace change) · follows `fr3_real2sim_controller_matching.md` (§1–9, joint space)
+Dec 14, 2026 (status updated Dec 16) · @daphc · RCS fork `controller-matching` (`b42b2748` nullspace, `9af7c319` sysid YAML; this file lives in `examples/fr3/duo/`) · follows `fr3_real2sim_controller_matching.md` (§1–9, joint space)
 
 ## Goal and decisions
 
@@ -8,7 +8,7 @@ Policies are trained in **IsaacLab** and deployed on the real duo FR3s through *
 
 - **Controller (option B, decided 2026-12-14).** The real robot keeps RCS's OSC. Every simulator gets an exact port of that law. FrankaTwin's `osc_shm` (`τ = Jᵀ F`, no Λ, no nullspace, 50 Hz zero-order hold) is **not** used on the robot. Its sysid tooling (IsaacLab replay, CMA-ES) is reused with RCS's law plugged in.
 - **Two simulators, one law.** MuJoCo (RCS's sim, already matched in joint space to ~1.2 mrad) is the reference implementation. IsaacLab is checked against it sim-to-sim, then fitted and validated directly against **real** RCS-OSC logs. Sim-to-sim is for finding port bugs and simulator differences. It never replaces validation against real data, because fitting Isaac only to MuJoCo would stack MuJoCo's residual (and its frictionloss artifacts) on top of Isaac's.
-- **Later work:** a proper RCS sim backend for Isaac (§7), so that policies and tests use the same RCS API in both simulators. The pieces here (control-law port, suite, metrics, acceptance checks) are written so they carry over.
+- **Two threads (decided 2026-12-16).** The RCS Isaac backend with the OSC controller (§4, §7) is developed in parallel by a separate thread and merged later. This thread finishes the MuJoCo/real side: the identified model (§5, exported as `sysid/*.yaml`), the rig calibration, gripper, dual-arm and task-workspace checks (§9), and the deployment plan (`osc_deploy_plan.md`). The pieces here (control-law port, suite, metrics, acceptance checks, YAML) are written so the Isaac thread can consume them unchanged.
 - **Frame for identification:** the flange (`tcp_offset` = identity on the real arm during matching runs). Flange FK is verified to float precision (§2 of the joint plan). The Robotiq TCP is not, so the TCP comes back only for deployment, once it's calibrated (§8).
 - **Nullspace posture:** each arm's `FR3_DUO_<ARM>` home, not deoxys' single-arm upright posture (the arms are tilted ~50° on the duo mount).
 
@@ -43,7 +43,7 @@ Code: `matching/osc.py` (`SimOSCBackend`, `OSCConfig`), checks in `matching/osc_
 - **Friction dominates.** 1 cm steps stop at 32–76% of the way (2–7 mm static error), 3 cm steps at 75–95%. Rotation steps of 0.05 rad stop at 0–80% (up to 50 mrad short). Rotation is stiff only to Kr/2 and sits behind the 10 mrad deadband. Expect the real data to be stick-slip dominated as well, which is good for identifying friction and bad for millimetre tracking.
 - **Suite tracking:** 6–8 mm RMSE on steps, 9–11 mm on sines, 22–57 mrad peak orientation error.
 - **Safety margins:** peak TCP 0.12 m/s, joint speed ≤ 0.43 rad/s (≤ 20% of the position-dependent FR3 limit), torque ≤ 9 Nm, clearance along the **predicted** joint path ≥ 13.1 cm (right) / 18.9 cm (left), all within the joint-limit margins.
-- **Nullspace drift (the main open issue).** Holds are stable with either posture (≤ 2 mrad, ≤ 1 mm in 20 s; friction holds the elbow). During motion, though, the elbow self-motion drifts 0.1–0.7 rad (mostly J1) and stays there:
+- **Nullspace drift** (resolved by `osc-20hz-v2`, §2.6: kp 10, kd 2√10). Holds are stable with either posture (≤ 2 mrad, ≤ 1 mm in 20 s; friction holds the elbow). During motion, though, the elbow self-motion drifts 0.1–0.7 rad (mostly J1) and stays there:
 
 | right / left, final J1-dominant drift [rad] | `side_y_sines` | `home_y_sines` | `side_x_steps` |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Code: `matching/osc.py` (`SimOSCBackend`, `OSCConfig`), checks in `matching/osc_
 | duo home posture | 0.38 / 0.28 | 0.14 / 0.06 | 0.10 / 0.06 |
 | no nullspace term | 0.48 / 0.13 | 0.31 / 0.18 | 0.05 / 0.02 |
 
-  The duo posture halves the drift on the right arm but not on the left. The cause is that the nullspace term is 1 Nm/rad with no damping, which is weaker than the ~1 Nm joint friction, so friction decides where the elbow ends up. For a policy that means the arm configuration depends on history. Options, to decide after the real hold/suite data (§2): raise `nullspace_kp` and add nullspace damping (a real-controller change that needs its own config version), or accept the drift and randomize it in training. Either way, the sim must reproduce it, and the per-trajectory joint-path clearance has to come from the OSC prediction, not the IK path.
+  The duo posture halves the drift on the right arm but not on the left. The cause is that the nullspace term is 1 Nm/rad with no damping, which is weaker than the ~1 Nm joint friction, so friction decides where the elbow ends up. For a policy that means the arm configuration depends on history. Options at the time: raise `nullspace_kp` and add nullspace damping, or accept the drift and randomize it in training. **Decided 2026-12-15: the former (`osc-20hz-v2`, §2.6).** Either way, the sim must reproduce it, and the per-trajectory joint-path clearance has to come from the OSC prediction, not the IK path.
 
 ## 2. Real OSC tests (same structure as the joint tests)
 
@@ -65,9 +65,9 @@ Freeze **`osc-20hz-v1`** in `matching/config.py` (new `CONFIG_VERSION`, logs nev
    - FrankaTwin-style excitation at the deploy gains: a low chirp (0.1 → 0.7 Hz) and a multiband (3 tones per axis), scaled to ≤ 0.12 m/s TCP and ≤ 20% of the joint speed limit in the §1 prediction
    - Split: steps at 3 cm and every multiband run are held out. Every trajectory is checked on the predicted OSC joint path (clearance ≥ 5 cm, limit margin), not just the IK path.
 5. **Collect** 3 repetitions per arm (right first). `--resume` and the communication-violation recovery from `suite.py` carry over. The real-vs-real spread is the noise floor.
-6. **Converter** from our logs to FrankaTwin's CSV + sidecar (`schema_version` 2: `q_init`, anchor pose, gains, and an added `controller: rcs_osc` block with the full `OSCConfig`). We keep our `.npz` as the source of truth.
+6. **Converter** (Isaac thread only; not needed for the MuJoCo/real side) from our logs to FrankaTwin's CSV + sidecar (`schema_version` 2: `q_init`, anchor pose, gains, and an added `controller: rcs_osc` block with the full `OSCConfig`). We keep our `.npz` as the source of truth.
 
-**Status (2026-12-14): steps 1–3 ready in sim, not yet run on the robot.**
+**Status (2026-12-14, historical): steps 1–3 ready in sim. All of §2 has since run on both arms; see the dated blocks below.**
 - `config.py`: `OSC_CONFIG_VERSION = "osc-20hz-v1"` + `OSC`; `run_metadata(..., controller="osc")` tags logs with it.
 - `osc_runner.py`: `RealOSCBackend` (joint controller for transfers, RCS OSC for poses, `stop_control_thread` on every switch; refuses to start unless `nullspace_q` is the duo home and Desk F_T_EE is identity), `SimOSCRunnerBackend` (same switching on the torque-level sim), and `CartRunner` (watchdog on TCP position/orientation error, TCP speed, joint speed as a fraction of the FR3 limit, joint drift since the OSC phase started, joint-limit margins; limits = 1.5 × the sim prediction, with floors and caps). `backends.RealBackend` got a `_configure` hook; the joint path is unchanged.
 - `osc_hold.py`: the §2.3 protocol. It sim-checks the base poses, predicts the whole run in sim, derives the watchdog limits, checks clearance along the predicted joint path, then asks before moving the robot. Sim run and prediction agree exactly. Watchdog aborts and controller switches were tested in sim (largest torque change across a switch 1.3 Nm, |dq| ≤ 0.001 rad/s).
@@ -191,20 +191,16 @@ Sweep (`ns_sweep.py` → `reports/ns_sweep.json`, sim, both arms, home/side, 4 F
 - Not identified: torque rate limit (right → 82 Nm/s, left → 35 kNm/s, i.e. off; resetting either to 300 changes taper2 q by ≤ 0.5 mrad) and several damping values (some driven to 0). Treat these as unconstrained by this data; a clean v2.1 would pin tau_rate at 300 and fit armature (+ damping) only.
 - Remaining taper2 gap ≈ 1.6× (right) and 2× (left) the real pass-to-pass scatter.
 
-## 3. MuJoCo baseline against real OSC data (no refit)
+## 3. MuJoCo baseline against real OSC data ✅ (done in §2, superseded by the fits in §5)
 
-Score `SimOSCBackend` with the **joint-fit plant, unchanged**, open loop from each run's measured start state. Report per-axis TCP position and orientation RMSE, step static error and overshoot, chirp gain and phase, lag, and nullspace drift, with these rows:
+The no-refit baseline was run as part of §2. The joint-fit plant replayed open loop from each run's measured start state gave real-vs-sim about 0.8–1.1 mm / 4–10 mrad on the slow suite. Translation was near the noise floor; rotation had a wrist-friction gap, and taper2 was 2–2.6 mm / ~22 mrad q. The suspected culprits were checked and ruled out:
+- controller mass matrix vs libfranka model: equal to 0.1 %
+- payload: rejected
+- one-level friction: replaced by stick-slip (stiction-v2)
 
-| Row | Meaning |
-|---|---|
-| real vs. real | noise floor |
-| IK-path sim | RCS's current sim Cartesian mode (IK → joint targets), the out-of-the-box baseline |
-| MuJoCo OSC, MJCF plant | controller port only |
-| MuJoCo OSC, joint-fit plant | **the key test:** if this is near the noise floor, the plant is controller-independent and the joint fit is right |
+The remaining gap was fitted on OSC data in MuJoCo (§5 fit-osc-v1, §5.2 fit-osc-v2 / v2.1) and checked on held-out passes against the real-vs-real floor (§5.1). The planned IK-path and MJCF-plant rows were not run; they add nothing now that the torque-level port is validated.
 
-If it isn't near the floor, the likely culprits are the controller-mass-matrix assumption (armature), stick-slip details (MuJoCo frictionloss creep vs. real stiction), and payload inertia. Refit on OSC training trajectories only, then report the held-out split.
-
-## 4. IsaacLab: port the law, then sim-to-sim
+## 4. IsaacLab: port the law, then sim-to-sim (Isaac thread)
 
 1. **Port** RCS's law into FrankaTwin's `control.py` as `control_mode="rcs_osc"`, a line-by-line port of `osc.py`:
    - separate translation/rotation Λ blocks with `PInverse` (eps 2.5e-4); controller M = mass matrix minus armature + residual mass
@@ -220,7 +216,7 @@ If it isn't near the floor, the likely culprits are the controller-mass-matrix a
    - the same with the fitted MuJoCo plant, to see how far MuJoCo's parameters transfer before Isaac's own fit
 4. **Joint-space consistency:** also replay the 216 real joint-space logs (jsc-20hz-v1) in Isaac with RCS's joint impedance law. That gives Isaac a second, independent check on the same plant at no extra robot time.
 
-## 5. IsaacLab sysid on real RCS-OSC logs
+## 5. IsaacLab sysid on real RCS-OSC logs (Isaac thread)
 
 - FrankaTwin's CMA-ES (`sysid_franka_osc.py`) with `control_mode="rcs_osc"`, on the **real** OSC training logs from §2 (plus the real joint logs, if their replay is wired in). Initial values from the MuJoCo fit.
 - **Parameters:** per joint armature, static Coulomb, dynamic ratio and viscous, plus the motor delay (FrankaTwin's 29). Added: a per-joint bias torque (we measured up to 0.6 Nm), and optionally the effective torque rate limit. Payload mass and inertia stay fixed from Desk, and the controller parameters are known and not fitted.
@@ -228,11 +224,11 @@ If it isn't near the floor, the likely culprits are the controller-mass-matrix a
 - **Validation:** held-out real trajectories (3 cm steps, multiband, held-out joint trajectories) against the same metrics and noise floor as §3. Report Isaac and MuJoCo side by side against real, plus Isaac vs. MuJoCo (sim-to-sim).
 - Isaac parameters are their own set: PhysX friction isn't MuJoCo's frictionloss, so values aren't expected to transfer.
 
-## 6. Then sim2real
+## 6. Then sim2real (Isaac thread; MuJoCo side in osc_deploy_plan.md)
 
 Train in IsaacLab with `rcs_osc` and the identified plant (domain randomization around the fit, scaled by the held-out residual; explicitly randomize the nullspace drift state from §1 unless the controller fix removes it). Deploy through RCS's OSC with the exact `OSCConfig` used in sysid; the config version is stored with the policy.
 
-## 7. Later work: an RCS sim backend for Isaac
+## 7. RCS sim backend for Isaac (Isaac thread, in progress)
 
 Goal: the same RCS env API (`SimEnv`, `ControlMode.JOINTS` / `CARTESIAN_*`, robot and gripper configs, duo scene) backed by IsaacLab, so policies, recorders and the matching suite run unchanged on MuJoCo, Isaac and real.
 
@@ -243,7 +239,96 @@ Goal: the same RCS env API (`SimEnv`, `ControlMode.JOINTS` / `CARTESIAN_*`, robo
 
 ## 8. Open items
 
-- Robotiq TCP and the mount / base-to-base transform: calibrate (touch probing, §9c.4 of the joint plan) before deploying with the TCP. All identification uses the flange.
-- Nullspace drift: decide after §2.3/§2.4 whether to change `nullspace_kp` / add damping (new config version, recollect).
-- The controller-mass-matrix assumption (libfranka model vs. rotor inertia): check against real OSC steps in §3.
-- The `rcs_fr3` nullspace change is uncommitted. Commit it to `controller-matching` together with the OSC matching config once the hold test passes.
+- **Robotiq TCP and the base-to-base (mount) transform:** calibrate before deploying with the TCP (§9.1). All identification uses the flange.
+- **fit-osc-v2.1** (tau_rate pinned at 300 Nm/s): finish, export (`export_sysid.py --model v2.1`), and add a regression test that pins the replay numbers. Decide on static < kinetic friction on right J4/J6/J7 (unphysical; clamp or accept).
+- **rot_x barely tracks at kp_r 250** (sine gain ≈ 0.1, real and sim): a controller property, not a model gap. Decide whether the policy lives with it (it is in the sim) or the gains change (new config version, new sysid pass).
+- **Warm-up / time of day:** pass 1 (morning) vs passes 2–3 (evening) differ about 2× more than 2 vs 3. Measure cold vs warm (§9.5) before setting randomization ranges.
+- **Contact** is not identified (free-space only); see §9.5.
+- **Communication reflexes** (3 so far, each with PC load): RT kernel or `rt_setup/` plus NIC tuning; gate for deployment (`osc_deploy_plan.md`).
+- Done: the nullspace change is committed (`b42b2748`); the nullspace decision is `osc-20hz-v2`; the controller-mass-matrix assumption checked (libfranka = MJCF).
+
+## 9. Rig-side prerequisites for deployment (MuJoCo / real thread, 2026-12-16)
+
+Everything here is independent of the Isaac backend. Tools are written and tested offline (sim dry runs, synthetic self-tests); none has run on the robot yet. Order on the robot: §9.2 and §9.1 need no arm motion under control, so they can run first.
+
+### 9.1 Calibration: TCP, base-to-base, table, cameras (`matching/calib.py`, `matching/calib_cam.py`)
+
+- **What RCS assumes today:**
+  - Robotiq TCP = 149.3 mm along the flange z (`rcs.GRIPPER_TCP_OFFSETS`).
+  - Bases from `FR3_DUOMOUNT_*` (right: 50.2 mm along −y of the shared frame, rpy 51.2 / −10 / 26.6°; left mirrored).
+  - No table.
+  - Camera extrinsics from a 3D-printed marker around a single upright FR3's plate (`rcs_realsense.FR3BaseArucoCalibration`), which doesn't fit the duo mount.
+- **The TCP depends on the opening.** The Robotiq driver's own geometry (`Robotiq2F85.tcp_Z_from_opening`) puts the fingertip centre 144.2 mm from the gripper base when closed and 130.3 mm when fully open: **14 mm along z**. A fixed TCP is only right for one opening. Policy, sim and adapter must use the same convention (proposed: the closed-finger tip, as calibrated below).
+- **`calib.py`** (read-only, hand-guided, fingers closed):
+  - **TCP = CAD closed fingertip ends** (`solve --tcp cad`, default): 173.3 mm from the flange on the axis, from the sim scene's pad geoms (pad centre 154.6 mm). A ruler check (flange face to closed fingertip ends, `--tip-mm`) confirms the mount; more than 3 mm off means an adapter plate the sim lacks. **Ruler check 2026-12-16 (right arm): matches CAD**, so the gripper is mounted as the sim models it and the TCP is 173.3 mm (pad centre 154.6 mm).
+  - `record --mode pivot` (optional, `--tcp pivot`): six right-arm takes on 2026-12-16 failed (residual 4–10 mm) because a hand-held pointer in a parallel gripper, in a shallow dent, doesn't hold a fixed point. Needs a rigidly mounted sharp tip or ball in a conical seat. Floating under FCI itself worked.
+  - **Base-to-base (2026-12-16):** 7 shared crosses (one raised 38 mm) touched with the closed fingertips by both arms. Residual 4.8 mm rms (max 8.9 mm), limited by centring the 20 mm fingertip edge. The real right base sits **18 mm / 1.4° off the CAD mount** relative to the left (world −17 / −3 / +6 mm; rpy 50.51 / −10.17 / 27.94° vs 51.2 / −10 / 26.6°). Independent check: with the calibrated pose the right arm's table points lie within 2 mm of the left arm's table plane (1.2 mm rms jointly), vs 8–12 mm off with CAD.
+  - **Applied:** `duo_config.CALIBRATED_ROBOT_TO_SHARED_BASE` (left stays at CAD, right moves), used by `LabFrankaDuoEnv.config()` and `sim_env.make_sim_env` via `apply_calibrated_mount`. The Isaac scene needs the same right-arm pose. fit-osc-v2.1 started before this change; the right arm's gravity direction differs by 1.4°, a negligible change to the uncompensated residual mass.
+  - **Table:** z ≈ 56 mm in the sim world, tilt ~1°, flat to 1 mm; in `reports/calib.json`, used by `backends.Checker`.
+  - **Dual check with the calibrated mount:** same 9/11 pass; the dropped fwd taper2 runs come to 6.2 cm gripper-to-gripper (7.7 cm with CAD).
+  - `record --mode touch`: the same labelled points with both arms, plus `table_*` points.
+  - `solve`, which reports:
+    - the TCP vs the RCS default
+    - the right base in the left base frame (Kabsch fit), with residuals, vs the **MuJoCo duo scene** (the frame the policies train in)
+    - the table plane in the sim world frame (height, tilt, flatness)
+
+  Self-test on synthetic data: TCP to 0.11 mm, base transform to 0.17 mm.
+- **`calib_cam.py`** (ChArUco 7×5, DICT_5X5_100; `board` prints it):
+  - `wrist`: eye-in-hand over ≥ 12 hand-guided views. Tries all four OpenCV hand-eye methods and picks the one whose board poses in the base frame agree best across the views.
+  - `scene`: eye-to-hand, chained through the board pose the wrist solution found (the board must not move in between).
+  - `solve`: compares each camera with the sim scene's camera (`right_wrist`, `left_wrist`, `head`). With both wrists calibrated, the board seen from both arms gives an independent base-to-base check.
+  - Self-test: hand-eye to 0.7 mm; the board renders and detects.
+  - **Prerequisite:** `rcs_realsense` / `rcs_zed` and their SDKs are not installed in the `rcs` env.
+- **Table in the safety checks:** once `calib.py solve` has a table plane, `backends.Checker` (used by every suite, hold and dual prediction) also keeps every arm geom ≥ `MIN_CLEARANCE_M` (5 cm) above it. Exact for mesh, sphere, capsule and box geoms; checked against a brute-force vertex scan.
+
+### 9.2 Gripper timing (`matching/gripper_test.py`)
+
+What a policy sees is RCS's `GripperWrapper`: binary `grasp()` at 50 N / 100 mm/s, or `open()`, and `get_normalized_width()`.
+- The test runs the same command sequence on the real gripper and on RCS's `SimGripper`: open, grasp, open, width 0.5 / 0.25 / 0.75, open. It reports latency, 10–90 % time, settle time and final width; with `--object` also time to contact. The arm doesn't move.
+- **Sim already (2026-12-16):**
+  - the full stroke takes 0.22 s (10–90 %) and settles in about 0.42 s, while the real 2F-85 at 100 mm/s should need about 0.85 s for 85 mm
+  - commanded widths land off: 0.5 → 0.59, 0.25 → 0.38, and an empty grasp stops at 0.18 instead of 0
+
+  Both are to be confirmed on the real gripper, then fixed in the sim gripper (actuator speed and width mapping) or in the policy's action space.
+- **Right gripper, real (2026-12-16, `logs/gripper_20261216-004650_real_right.json`, `reports/gripper_compare.json`; 3 empty reps + 3 object grasps):**
+  - **Latency** (command to the first 1 % of motion): **72 ms** (56–86 ms). The status updates every ~16.5 ms, so ±8 ms. Sim: 2–6 ms.
+  - **Speed:** real motion is speed-limited at the configured 100 mm/s (10–90 % of the full stroke 0.66 s → 103 mm/s), so time grows with distance: full close settles in 0.87 s, open in 0.90 s, a 0.25 step in 0.25 s. The sim behaves like a first-order lag: about 0.22 s for 10–90 % whatever the distance, settling in 0.3–0.42 s. It is **3× too fast on long moves and too slow on short ones.**
+  - **Width:** real lands on the command (0.500 / 0.252 / 0.752; empty close 0.009, i.e. 0.8 mm). The sim misses (0.588 / 0.381 / 0.795; empty close 0.177).
+  - **Grasp of a ~30–40 mm object:** contact 0.51–0.61 s after the command, final width 0.36–0.48. `obj_detected` is reliable.
+  - **What this means:**
+    - A binary close takes about **18 policy ticks** (0.9 s) and contacts a mid-size object after **~11 ticks**. Training must see that delay.
+    - The sim gripper needs three fixes before training: a ~70 ms dead time, a 100 mm/s rate limit, and a correct width mapping (in RCS `SimGripper` / its MJCF actuator, or in the Isaac backend's gripper).
+
+### 9.3 Both arms under OSC at once (`matching/osc_dual.py`, `osc-dual-v1`)
+
+Every sysid run moved one arm with the other idle. Two run types:
+- **both:** the arms run the same trajectory (taper2 r1 / r0.5, multisine) at the same base at the same time. Each arm is compared with its own 3 single-arm passes (the scatter of single-arm runs) and with the fitted MuJoCo replay.
+- **shake:** one arm runs taper2 r1, and the other holds its anchor under OSC (coupling through the mount and the shared PC/NIC).
+
+How it runs:
+- The arms run in separate threads with their own 20 Hz clocks, meet before every OSC start (holding on the joint controller while waiting), and restart from one shared tick.
+- Each arm keeps its single-arm watchdog limits from `osc_suite.predict`.
+- Arm-vs-arm clearance must be ≥ 10 cm on the tick-aligned predicted OSC segments and on every pair of transfer configurations.
+- Check: 9 of 11 pass. **fwd taper2 is dropped (the grippers come within 7.8 cm).** About 6 min for all 9.
+- Sim dry run of the threaded runner and the analysis: OK.
+
+```
+python osc_dual.py check                 # done 2026-12-16 (logs/dual_osc/check.json)
+python osc_dual.py run --backend real    # both arms home first; ~6 min
+python osc_dual.py analyze               # -> reports/osc_dual.json
+```
+
+### 9.4 Task-workspace bases (`matching/task_bases.py`)
+
+fit-osc-v2.x is validated only near home / fwd / side, with the gripper about 45 cm up. To extend it:
+- Record 2–3 task-like bases by hand-guiding, e.g. low over the work area with the wrist turned; `--mirror` stores the other arm's mirror image.
+- `osc_suite.py --bases <name>` then plans, predicts and gates them like the built-in bases (sim-checked pose and path; table clearance once calibrated).
+- Run the slow suite and taper2 there as a **held-out** pass: score fit-osc-v2.1 against it with `repeat_compare`-style replays. Don't train on it.
+- This doubles as deployment stage 1's task-like replay.
+
+### 9.5 Not covered yet (in `osc_deploy_plan.md` or later)
+
+- **Contact:** a push test against a fixed surface, comparing real `tau_J` / `O_F_ext_hat_K` with sim at the same penetration.
+- **Long episodes and warm-up:** multi-minute nullspace drift; a cold-vs-warm pass (pass 1 vs 2–3 differ about 2× more than 2 vs 3).
+- **The start ramp:** the deploy start ramp (`blocking_move_on_start`) is not in the sysid runs; model it in the sim or exclude it from comparisons.
+- **Training randomisation ranges:** from the residual above the floor, the left/right differences, cold/warm, and the initial elbow state.
