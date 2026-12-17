@@ -63,6 +63,23 @@ def _restore_options(sensor, opts: dict):
             pass
 
 
+def grab_d405_retry(serial: str) -> dict:
+    """grab_d405, and once more after a hardware reset of that D405 if frames stop arriving (the wrist D405s
+    occasionally hang with "Frame didn't arrive within 5000"; a reset clears it)."""
+    try:
+        return grab_d405(serial)
+    except RuntimeError as e:
+        if "didn't arrive" not in str(e):
+            raise
+        import pyrealsense2 as rs
+        print(f"  D405 {serial}: {e}; hardware reset and retry", flush=True)
+        for dev in rs.context().query_devices():
+            if dev.get_info(rs.camera_info.serial_number) == serial:
+                dev.hardware_reset()
+        time.sleep(8)
+        return grab_d405(serial)
+
+
 def grab_d405(serial: str, warmup: int = 30, frames: int = DEPTH_FRAMES) -> dict:
     """Colour + depth of one D405. Depth: median of <frames> aligned frames (DEPTH_PRESET), pixels that are
     often invalid or unstable over time set invalid. The depth sensor's options are
@@ -166,7 +183,7 @@ def main():
         q = read_q()
     intr = {}
     for cam, serial in LabFrankaDuoEnv.wrist_camera_serials.items():
-        r = grab_d405(serial)
+        r = grab_d405_retry(serial)
         Image.fromarray(r["rgb"]).save(a.out / f"{cam}.png")
         Image.fromarray(r["raw"]).save(a.out / f"{cam}_raw.png")
         Image.fromarray(np.clip(r["depth_m"] * 1000, 0, 65535).astype(np.uint16)).save(a.out / f"{cam}_depth_mm.png")
