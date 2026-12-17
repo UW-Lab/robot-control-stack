@@ -83,6 +83,17 @@ DESK_PRESS_MM = 3.0  # gripper / arm geoms deeper than this into the desk abort 
 T_MAX = 25.0
 
 
+def _desk_body(m) -> int:
+    """The desk: a props body named *worktop/*desk/*table, else the largest fixed props body (by geom box volume)."""
+    props = [b for b in range(m.nbody) if m.body(b).name.startswith("props_")]
+    named = [b for b in props if m.body(b).name.endswith(("worktop", "desk", "table"))]
+    if named:
+        return named[0]
+    fixed = [b for b in props if m.body_jntnum[b] == 0 and m.body_parentid[b] == 0]
+    geoms = lambda b: range(m.body_geomadr[b], m.body_geomadr[b] + m.body_geomnum[b])
+    return max(fixed, key=lambda b: sum(float(np.prod(2 * m.geom_aabb[g, 3:])) for g in geoms(b)))
+
+
 class DuoPolicyEnv:
     def __init__(self, props, inputs, ball="baseball", params=None, seed=0, cam_noise=0.004, cam_latency=0.07,
                  video: Path | None = None, camera: bool = True):
@@ -118,8 +129,7 @@ class DuoPolicyEnv:
         fpx = 0.5 * CAM_H / np.tan(np.radians(m.cam_fovy[m.camera("head").id]) / 2)
         self.K = np.array([[fpx, 0, CAM_W / 2], [0, fpx, CAM_H / 2], [0, 0, 1]])
         self.arm_body = np.array([_arm_of(m, b) for b in range(m.nbody)])
-        self.desk_body = next(b for b in range(m.nbody) if m.body(b).name.endswith(("worktop", "desk", "table"))
-                              and m.body(b).name.startswith("props_"))
+        self.desk_body = _desk_body(m)
         self.mount = {b for b in range(m.nbody) if m.body(b).name.startswith(("duo_mount", "head_zed"))}
         self.pads = {a: [g for s in ("left", "right") for g in P._pad_geoms(m, a, s)] for a in ("left", "right")}
         self.clear = {a: Clearance(m, d, a) for a in ("left", "right")}
