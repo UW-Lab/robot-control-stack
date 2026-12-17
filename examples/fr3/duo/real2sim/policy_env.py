@@ -71,7 +71,7 @@ from plan_check import Clearance  # noqa: E402
 from task_scene import RobotiqProfile, _arm_of, _under, build, gap_ctrl  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-SYSID = HERE.parent / "sysid" / "fr3_duo_osc_fit-osc-v2.2.yaml"
+SYSID = HERE.parent / "sysid" / os.environ.get("POLICY_ENV_SYSID", "fr3_duo_osc_fit-osc-v2.2.yaml")
 DT = 0.05
 CAM_W, CAM_H, CAM_FPS = 640, 360, 30.0
 LIMITS = {"tcp_speed_m_s": 0.5, "tcp_rot_speed_rad_s": 1.8, "joint_speed_rad_s": 0.5, "min_arm_clearance_m": 0.03,
@@ -85,7 +85,7 @@ T_MAX = 25.0
 
 class DuoPolicyEnv:
     def __init__(self, props, inputs, ball="baseball", params=None, seed=0, cam_noise=0.004, cam_latency=0.07,
-                 video: Path | None = None):
+                 video: Path | None = None, camera: bool = True):
         from rcs.sim.franka_osc import ArmNames, FrankaOSCArm, load_sysid
         meta = json.loads((Path(inputs) / "meta.json").read_text())
         self.model, self.data, self.ball = build(props, meta, ball, dict(params or {}))
@@ -110,7 +110,8 @@ class DuoPolicyEnv:
             m.geom_group[np.isin(m.geom_bodyid, [b for b in range(m.nbody) if _under(m, b, root)])] = 5
         props_g = [g for g in range(m.ngeom) if m.body(m.geom_bodyid[g]).name.startswith("props_")]
         m.geom_group[props_g] = 4
-        self.cam = mujoco.Renderer(m, CAM_H, CAM_W)
+        # camera=False: no renderer (the Isaac backend uses this env as its kinematic / contact mirror)
+        self.cam = mujoco.Renderer(m, CAM_H, CAM_W) if camera else None
         self.opt_full, self.opt_robot = mujoco.MjvOption(), mujoco.MjvOption()
         self.opt_full.geomgroup[:] = [1, 1, 1, 1, 1, 0]
         self.opt_robot.geomgroup[:] = [1, 1, 1, 1, 0, 0]
@@ -229,7 +230,8 @@ class DuoPolicyEnv:
         self.debug_points = []
         self.log = {"ball": [], "abort": None, "clipped_steps": 0, "act_ms": [], "events": []}
         self._capture()
-        self.frames[0]["arrive"] = d.time  # the episode starts with a frame in hand (never obs["head"] = None)
+        if self.frames:
+            self.frames[0]["arrive"] = d.time  # the episode starts with a frame in hand (never obs["head"] = None)
         self.next_cap = d.time + 1.0 / CAM_FPS
         return self._obs()
 
@@ -278,6 +280,8 @@ class DuoPolicyEnv:
 
     def _capture(self):
         m, d = self.model, self.data
+        if self.cam is None:
+            return
         self.cam.enable_depth_rendering()
         self.cam.update_scene(d, camera="head", scene_option=self.opt_full)
         dep = self.cam.render().copy()
@@ -378,7 +382,8 @@ class DuoPolicyEnv:
         v = float(np.linalg.norm(d.cvel[self.bid][3:]))
         pads = {a: self._pad_contacts(a) for a in ("left", "right")}
         self.log["ball"].append({"t": round(d.time - self.t0, 3), "p": d.xpos[self.bid].round(4).tolist(),
-                                 "v": round(v, 4), "pads_left": pads["left"], "pads_right": pads["right"]})
+                                 "v": round(v, 4), "pads_left": pads["left"], "pads_right": pads["right"],
+                                 "pc": {a: d.geom_xpos[self.pads[a]].mean(0).round(4).tolist() for a in ("left", "right")}})
 
     def _safety(self):
         m, d = self.model, self.data
@@ -479,7 +484,7 @@ TASKS = {"nudge_catch": grade_nudge_catch}
 
 
 def run_episode(policy_path, props, inputs, task="nudge_catch", ball="baseball", params=None, seed=0, cam_noise=0.004,
-                cam_latency=0.07, video=None):
+                cam_latency=0.07, video=None, trace=False):
     spec = importlib.util.spec_from_file_location("policy_mod", policy_path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -506,6 +511,8 @@ def run_episode(policy_path, props, inputs, task="nudge_catch", ball="baseball",
     if error:
         res["success"] = False
     res["gripper_events"] = env.log["events"]
+    if trace:  # per 50 ms step: ball position / speed, pads touching it, both TCP positions
+        res["trace"] = env.log["ball"]
     if env.rec and video and env.rec.frames:
         Path(video).parent.mkdir(parents=True, exist_ok=True)
         env.rec.write(Path(video))
@@ -526,9 +533,10 @@ def main():
     ap.add_argument("--cam-latency", type=float, default=0.07)
     ap.add_argument("--video", type=Path)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--trace", action="store_true", help="include the per-step ball trace in the result")
     a = ap.parse_args()
     res = run_episode(a.policy, a.props, a.inputs, a.task, a.ball, {"mu_roll": a.mu_roll}, a.seed, a.cam_noise,
-                      a.cam_latency, a.video)
+                      a.cam_latency, a.video, trace=a.trace)
     txt = json.dumps(res, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)

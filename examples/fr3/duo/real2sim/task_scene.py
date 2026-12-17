@@ -90,12 +90,10 @@ class RobotiqProfile:
                 0.0, float(np.interp(r, [OPEN_GAP_MM, ctrl_gap(0.0)], [gap_ctrl(OPEN_GAP_MM), 0.0])))
 
 
-def build(props, meta, ball, params):
-    """scene.build with both grippers open + one-at-a-time physics variants on the ball (MJCF-level where
-    compile-time constants depend on it)."""
-    import scene
-    p = Path(props)
-    spec = mujoco.MjSpec.from_file(str(p))
+def variant_xml(props, ball, params) -> str:
+    """The props MJCF with the ball / surface physics variants applied (MJCF-level, as compile-time constants
+    depend on them); shared by build() and the Isaac backend's props USD."""
+    spec = mujoco.MjSpec.from_file(str(props))
     b = spec.body(ball)
     g = next(x for x in b.geoms if x.type == mujoco.mjtGeom.mjGEOM_SPHERE)
     if "mu_roll" in params:
@@ -110,8 +108,16 @@ def build(props, meta, ball, params):
         g.friction = [params["mu_slide"], g.friction[1], g.friction[2]]
     if "bounce_damping" in params:  # solref damping ratio: 1 = critically damped (no bounce), lower = bouncier
         g.solref = [0.004, params["bounce_damping"]]
+    return spec.to_xml()
+
+
+def build(props, meta, ball, params):
+    """scene.build with both grippers open + one-at-a-time physics variants on the ball (MJCF-level where
+    compile-time constants depend on it)."""
+    import scene
+    p = Path(props)
     tmp = p.with_name(f"_nudge_{os.getpid()}.xml")
-    tmp.write_text(spec.to_xml())
+    tmp.write_text(variant_xml(p, ball, params))
     try:
         model, data = scene.build(tmp, q=meta["q"], gripper_closure={"left": 0.0, "right": 0.0},
                                   wrist_calibration=False)

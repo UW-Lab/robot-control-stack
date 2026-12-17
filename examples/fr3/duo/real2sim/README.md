@@ -25,6 +25,7 @@ camera, D405 wrist cameras with the hand-eye calibration from `matching/calib_ca
 | `physics_compare.py` | Ball roll / drop physics through the same props in MuJoCo and Isaac (Newton), with world vs desk-normal gravity |
 | `grasp_compare.py` | Fingers-down baseball grasp, lift and shake on the same joint plan in MuJoCo (RCS / e2erl pads) and Isaac (e2erl gripper, both pad settings, RCS or e2erl arm gains): placement, close timing, slip, hold |
 | `isaac_gripper.py` | The real Robotiq timing (dead time + speed / accel ramp, as task_scene.RobotiqProfile) on e2erl's Isaac gripper: driver angle -> pad gap table (`isaac_gripper_table.json`), velocity feed-forward fitted to the measured traces (pad-gap RMS 1.4 / 1.6 mm close / open) |
+| `isaac_policy_env.py` | The code-as-policy harness on Isaac (e2erl's duo, Newton, RTX head camera): same Policy API / obs / aborts / graders as policy_env (a MuJoCo mirror of the Isaac state runs its contact and abort code), e2erl's OSC with RCS goal interpolation, Robotiq-timed gripper, per-variant props USD; `eval_policy.py --backend isaac` |
 | `eval_policy.py` | Held-out evaluation of a code-as-policy policy over seeds and physics / camera variants (parallel) |
 | `make_run.py` | set up `runs/<name>/` from a capture: inputs (head view masked beyond the desk), `./check`, `TASK.md` from `TASK_TEMPLATE.md` |
 | `depth_calib.py` | per-camera depth scale + tilt fitted to the fingertip-touched desk plane, stored in meta.json (capture.py runs it) |
