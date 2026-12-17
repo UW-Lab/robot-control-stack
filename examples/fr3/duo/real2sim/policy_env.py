@@ -153,6 +153,7 @@ class DuoPolicyEnv:
         kd.qpos[:] = self.data.qpos
         kd.qpos[self.ids[arm][0]] = q
         mujoco.mj_kinematics(self.model, kd)
+        mujoco.mj_comPos(self.model, kd)  # mj_jac (ik) needs the com-based quantities, not just the poses
         return self._flange(kd, arm) @ self.T_FT[arm]
 
     def ik(self, arm, T_world_tcp, q_seed=None, iters=300):
