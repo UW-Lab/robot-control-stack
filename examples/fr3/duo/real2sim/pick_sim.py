@@ -20,7 +20,7 @@ The sweep varies one parameter at a time around the props file's values (vision-
 agent) to show which ones the pick is sensitive to, i.e. which are worth measuring on the real cube.
 
     python pick_sim.py runs/<run>/props.xml --inputs runs/<run>/inputs [--cube red_block] [--arm left]
-        [--sweep] [--video out.mp4]
+        [--sweep [--only mass_scale ...]] [--video out.mp4]
 """
 
 from __future__ import annotations
@@ -276,12 +276,20 @@ def run_pick(model, data, arm, cube, offset=(0.0, 0.0), grasp_ctrl=255.0, video=
 
 
 # ----------------------------------------------------------------------------------------------------------
-def variant_props(props: Path, cube: str, size_scale: float) -> Path:
-    """Copy of the props file (same folder, for relative asset paths) with the cube's box scaled."""
+def variant_props(props: Path, cube: str, size_scale: float = 1.0, mass_scale: float = 1.0) -> Path:
+    """Copy of the props file (same folder, for relative asset paths) with the cube's box and mass scaled.
+    Mass goes through the MJCF and a recompile: patching model.body_mass after compiling leaves MuJoCo's
+    compile-time constants (body_invweight0 etc., used for constraint softness) at the old mass, and the
+    cube is ejected on first pad contact at 5x (mj_setConst does not make it equivalent either)."""
     spec = mujoco.MjSpec.from_file(str(props))
     b = spec.body(cube)
+    m0 = sum(float(g.mass) for g in b.geoms) or float(b.mass)
     for g in b.geoms:
         g.size = np.asarray(g.size) * size_scale
+        if mass_scale != 1.0:
+            g.mass = float(g.mass) * mass_scale
+    if mass_scale != 1.0 and not any(float(g.mass) for g in b.geoms):
+        b.mass = m0 * mass_scale
     out = props.with_name(f"_pick_sim_{os.getpid()}.xml")
     out.write_text(spec.to_xml())
     return out
@@ -290,8 +298,8 @@ def variant_props(props: Path, cube: str, size_scale: float) -> Path:
 def build(props, meta, arm, cube, params):
     p = Path(props)
     tmp = None
-    if params.get("size_scale", 1.0) != 1.0:
-        p = tmp = variant_props(p, cube, params["size_scale"])
+    if params.get("size_scale", 1.0) != 1.0 or params.get("mass_scale", 1.0) != 1.0:
+        p = tmp = variant_props(p, cube, params.get("size_scale", 1.0), params.get("mass_scale", 1.0))
     try:
         closure = dict(meta.get("gripper_closure", {}))
         closure[arm] = 0.0
@@ -307,9 +315,6 @@ def build(props, meta, arm, cube, params):
     desk = [i for i in range(model.ngeom) if model.body(model.geom_bodyid[i]).name == f"{scene.PROPS_ID}_desk"]
     if "grip_force" in params:
         apply_gripper_force(model, params["grip_force"])
-    if "mass_scale" in params:
-        model.body_mass[cid] *= params["mass_scale"]
-        model.body_inertia[cid] *= params["mass_scale"]
     if "cube_mu" in params:
         model.geom_friction[g, 0] = params["cube_mu"]
     if "pad_mu" in params:
@@ -355,11 +360,14 @@ def main():
     ap.add_argument("--cube", default="red_block")
     ap.add_argument("--arm", default="left")
     ap.add_argument("--sweep", action="store_true")
+    ap.add_argument("--only", nargs="+", help="with --sweep: only these parameter groups (nominal always runs)")
     ap.add_argument("--video", type=Path)
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
     meta = json.loads((a.inputs / "meta.json").read_text())
     groups = SWEEP if a.sweep else {"nominal": [{}]}
+    if a.only:
+        groups = {k: v for k, v in groups.items() if k == "nominal" or k in a.only}
     res = {"props": str(a.props.resolve()), "inputs": str(a.inputs.resolve()), "cube": a.cube, "arm": a.arm,
            "stamp": time.strftime("%Y-%m-%d %H:%M:%S"), "runs": {}}
     for gname, variants in groups.items():
