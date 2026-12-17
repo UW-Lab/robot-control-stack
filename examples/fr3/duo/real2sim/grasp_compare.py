@@ -14,6 +14,7 @@ Variants:
   isaac_e2erl         e2erl's FR3 duo as shipped: pads solref 8 ms, driver-joint PD (kp 17, kd 5, 60 N m) to the
                       close target 0.785 rad in one step
   isaac_ourpads       the same with the pads at condim 6, solref 2 ms (as mujoco_ours)
+  isaac_robotiq       isaac_e2erl with the real Robotiq's timing in front of e2erl's driver PD (isaac_gripper.py)
   isaac_e2erl_armgains  isaac_e2erl with e2erl's own (soft) arm joint gains; the others use the RCS MuJoCo arm
                       servo gains so both backends move the hand alike
 Both arms track the plan on their joint position drives (never teleported: that pumps energy into the grasp).
@@ -40,7 +41,6 @@ E2ERL_FROM_RCS = np.array([0.0369, 0.0, 1.1028 - 0.342])
 ARM = os.environ.get("GRASP_ARM", "right")
 OTHER = "left" if ARM == "right" else "right"
 PAD_BOX_IN_PAD_BODY = np.array([0.04326, 0.0, 0.12937])  # mean of pad1/pad2 in the pad body frame (RCS 2F-85 MJCF)
-ARM_KP, ARM_KD = 3600.0, 120.0  # computed-torque joint gains (60 rad/s bandwidth, critically damped)  # held at its plan pose ("q_left" in the plan)
 GRASP_BELOW = float(os.environ.get("GRASP_BELOW", 0.003))  # as nudge_catch_sim: pads close this far below the equator
 FINGER_CLEARANCE = 0.004
 CLOSE_ALONG = os.environ.get("GRASP_CLOSE_ALONG", "x")  # world axis of the closing direction
@@ -305,15 +305,22 @@ def run_isaac(props_usd: Path, inputs: Path, out: Path, variant: str):
         scene.update(dt)
     bn = robot.body_names
     pad_b = [bn.index(f"gripper{ARM}_left_pad"), bn.index(f"gripper{ARM}_right_pad")]
+    prof = None
+    if variant == "isaac_robotiq":
+        from isaac_gripper import IsaacRobotiqProfile
+        prof = IsaacRobotiqProfile(robot, ARM, dt, close_angle=E2ERL_CLOSE)
     rec, closed = [], False
     pc_grasp = None
     max_err = 0.0
     for k in range(len(q) - 1):
         if not closed and k * DT >= pl["t_close"]:
-            tgt = T(robot.data.joint_pos_target).clone() if hasattr(robot.data, "joint_pos_target") else full.clone()
-            robot.set_joint_position_target_index(target=torch.tensor([[E2ERL_CLOSE]], device=dev), joint_ids=[g_driver])
+            if prof:
+                prof.command(None)
+            else:
+                robot.set_joint_position_target_index(target=torch.tensor([[E2ERL_CLOSE]], device=dev), joint_ids=[g_driver])
             closed = True
-            del tgt
+        if prof:
+            prof.apply()
         # arms on e2erl's own joint PD drives (targets only, as the MuJoCo run: teleporting the joints every
         # step lets the contact solver move the arm and snaps it back, pumping energy into the grasp)
         for a, qa in ((ARM, q[k + 1][None]), (OTHER, ql[None])):
@@ -386,7 +393,7 @@ def main():
     xml = sc / "ball_scene.xml"
     usd = sorted((sc / "isaac_usd" / "usd").glob("*.usd*"))[0] if (sc / "isaac_usd" / "usd").exists() else None
     me = str(Path(__file__).resolve())
-    variants = ["mujoco_ours", "mujoco_e2erl_pads", "isaac_e2erl", "isaac_ourpads", "isaac_e2erl_armgains"]
+    variants = ["mujoco_ours", "mujoco_e2erl_pads", "isaac_e2erl", "isaac_ourpads", "isaac_robotiq", "isaac_e2erl_armgains"]
     if a.step == "plan":
         plan(xml, inputs, out)
     elif a.step.startswith("mujoco"):
@@ -403,7 +410,7 @@ def main():
         common = [str(a.props), "--inputs", str(inputs), "--scene", str(sc), "--out", str(out)]
         for step in ["plan", "mujoco_ours", "mujoco_e2erl_pads"]:
             subprocess.run([str(RCS_PY), me, *common, "--step", step], check=True, env=envs["rcs"])
-        for step in ["isaac_e2erl", "isaac_ourpads", "isaac_e2erl_armgains"]:
+        for step in ["isaac_e2erl", "isaac_ourpads", "isaac_robotiq", "isaac_e2erl_armgains"]:
             subprocess.run([str(E2ERL_PY), me, *common, "--step", step], check=True, env=envs["e2erl"])
         subprocess.run([str(RCS_PY), me, *common, "--step", "report"], check=True, env=envs["rcs"])
 
