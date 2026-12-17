@@ -51,8 +51,32 @@ def duo_config(props: str | Path | None = None):
     return creator, cfg
 
 
+def _principal_selftest():
+    """The principal-point sign convention _set_intrinsics relies on (a sphere on the optical axis must land on
+    the OpenCV principal point). Run once per process; raises if MuJoCo's convention changes."""
+    global _PRINCIPAL_OK
+    if globals().get("_PRINCIPAL_OK"):
+        return
+    import numpy as np
+    xml = """<mujoco><worldbody><camera name="c" pos="0 0 0" xyaxes="1 0 0 0 1 0" sensorsize="0.16 0.12"
+      resolution="160 120" focalpixel="200 200" principalpixel="{px} {py}"/><geom type="sphere" size="0.02"
+      pos="0 0 -1" rgba="1 0 0 1"/></worldbody></mujoco>"""
+    cx, cy = 89.5, 49.5  # OpenCV principal point to reproduce
+    m = mujoco.MjModel.from_xml_string(xml.format(px=79.5 - cx, py=59.5 - cy))
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    with mujoco.Renderer(m, 120, 160) as r:
+        r.update_scene(d, camera="c")
+        v, u = np.nonzero(r.render()[..., 0] > 128)
+    if abs(u.mean() - cx) > 0.6 or abs(v.mean() - cy) > 0.6:
+        raise RuntimeError(f"MuJoCo principal-point convention changed: sphere at ({u.mean():.1f}, {v.mean():.1f}), "
+                           f"expected ({cx}, {cy}); fix scene._set_intrinsics")
+    _PRINCIPAL_OK = True
+
+
 def _set_intrinsics(spec: mujoco.MjSpec, intrinsics: dict[str, dict]):
     """Real pinhole intrinsics (pixels, undistorted image) on the MuJoCo cameras."""
+    _principal_selftest()
     for cam in spec.cameras:
         k = intrinsics.get(cam.name)
         if k is None:
@@ -61,8 +85,9 @@ def _set_intrinsics(spec: mujoco.MjSpec, intrinsics: dict[str, dict]):
         cam.resolution = [w, h]
         cam.sensor_size = [w * 1e-3, h * 1e-3]  # 1 px = 1 mm: focal/principal in px map 1:1
         cam.focal_pixel = [k["fx"], k["fy"]]
-        # MuJoCo's principal point is an offset from the sensor centre, y up
-        cam.principal_pixel = [k["cx"] - (w - 1) / 2, (h - 1) / 2 - k["cy"]]
+        # MuJoCo's principal point is an offset from the sensor centre that moves the image centre to
+        # (W-1)/2 - px, (H-1)/2 - py (measured on MuJoCo 4.0.1, both axes; see _principal_selftest)
+        cam.principal_pixel = [(w - 1) / 2 - k["cx"], (h - 1) / 2 - k["cy"]]
 
 
 def compose(props: str | Path | None = None, keep_floor: bool | None = None,

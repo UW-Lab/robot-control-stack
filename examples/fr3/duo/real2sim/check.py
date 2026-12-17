@@ -166,21 +166,30 @@ def render_views(model, data, inputs: Path, meta: dict, out: Path) -> tuple[dict
         model.geom_group[:] = saved_groups
         r.disable_segmentation_rendering()
         r.close()
-        Image.fromarray(sim).save(out / f"{cam}_sim.png")
-        Image.fromarray((0.5 * sim + 0.5 * real).astype(np.uint8)).save(out / f"{cam}_overlay.png")
-
         geom = np.where(seg[..., 1] == int(mujoco.mjtObj.mjOBJ_GEOM), seg[..., 0], -1)
         hit = geom >= 0
         body = np.where(hit, model.geom_bodyid[np.maximum(geom, 0)], -1)
         obj = np.where(hit, obj_of_body[np.maximum(body, 0)], -1)  # props root body id, -1 = robot / nothing
+        rep[cam] = score_view(cam, cm, inputs, plane, real, sim, sdepth, hit, obj, out, samples)
+    return rep, samples
+
+
+def score_view(cam, cm, inputs, plane, real, sim, sdepth, hit, obj, out, samples):
+    """Score one rendered view against the real one (any renderer). sim: HxWx3 uint8, sdepth: depth along the
+    optical axis [m], hit: the sim sees a surface, obj: per pixel the props object's id (>= 0), -1 = robot /
+    mount / nothing. Adds per-object error samples to `samples` (keyed by the object id)."""
+    import cv2
+    h, w = sdepth.shape
+    if True:
+        Image.fromarray(sim).save(out / f"{cam}_sim.png")
+        Image.fromarray((0.5 * sim + 0.5 * real).astype(np.uint8)).save(out / f"{cam}_overlay.png")
         robot = hit & (obj < 0)
         props = obj >= 0
         v = {"sim_coverage": {"props": round(float(props.mean()), 3), "robot": round(float(robot.mean()), 3),
                               "none": round(float((~hit).mean()), 3)}}
         depth_f = cm.get("depth")
         if not depth_f or not (inputs / depth_f).exists():
-            rep[cam] = v
-            continue
+            return v
         rd = depth_calib.apply(depth_calib.load_depth(inputs / depth_f), cm)
         valid = (rd > DEPTH_RANGE[0]) & (rd < DEPTH_RANGE[1])
         corr = cm.get("depth_correction")
@@ -228,8 +237,7 @@ def render_views(model, data, inputs: Path, meta: dict, out: Path) -> tuple[dict
         vis[ok] = ((1 - t) * [0, 200, 0] + t * [255, 0, 0]).astype(np.uint8)
         vis[valid & ~hit] = [255, 0, 255]
         Image.fromarray(vis).save(out / f"{cam}_depth_err.png")
-        rep[cam] = v
-    return rep, samples
+        return v
 
 
 def _is_descendant(model, b: int, root: int) -> bool:

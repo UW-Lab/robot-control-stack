@@ -21,6 +21,9 @@ camera, D405 wrist cameras with the hand-eye calibration from `matching/calib_ca
 | `gripper_latency.py` | Robotiq 2F-85 command latency and closing profile over Modbus (gripper only, arms untouched) |
 | `task_scene.py` | Shared task scene: `build` (props + physics variants), `RobotiqProfile` (the real gripper's measured timing in front of the sim servo) |
 | `policy_env.py` | Code-as-policy harness: a `Policy` module drives both arms at 20 Hz through the fitted OSC from head-camera frames (latency, noise); safety aborts; task graders (`nudge_catch`) |
+| `isaac_check.py` | The check.py view metrics in Isaac Sim (e2erl's duo, Isaac Lab 3 + Newton + RTX): props MJCF -> USD, calibrated right base, captured q, real cameras; flange poses checked against RCS |
+| `physics_compare.py` | Ball roll / drop physics through the same props in MuJoCo and Isaac (Newton), with world vs desk-normal gravity |
+| `eval_policy.py` | Held-out evaluation of a code-as-policy policy over seeds and physics / camera variants (parallel) |
 | `make_run.py` | set up `runs/<name>/` from a capture: inputs (head view masked beyond the desk), `./check`, `TASK.md` from `TASK_TEMPLATE.md` |
 | `depth_calib.py` | per-camera depth scale + tilt fitted to the fingertip-touched desk plane, stored in meta.json (capture.py runs it) |
 | `check.py` | score a props MJCF against a capture: load (MuJoCo + RCS env), interpenetration, settle drift; per camera, depth agreement after correction and real objects missing from the sim (raised-above-desk blobs); per object, depth error pooled over the cameras |
