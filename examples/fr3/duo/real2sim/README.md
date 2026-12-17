@@ -12,7 +12,9 @@ camera, D405 wrist cameras with the hand-eye calibration from `matching/calib_ca
 | `zed_grab.py` | ZED Mini grab; runs under `/usr/bin/python3` (has pyzed) |
 | `calib_head.py` | head (ZED Mini) extrinsics from one capture: board via both calibrated wrist cameras, snapped to the touched desk plane, joint fit with the ZED desk depth -> `head_calib.json` (applied by `scene.build`; `capture.py --refresh <dir>` updates an old capture) |
 | `pick_sim.py` | scripted top-down sim pick of a props cube (no robot) and a one-at-a-time physics-parameter sweep (`--sweep`): success, push while closing, slip, tilt |
-| `stack_sim.py` | scripted sim stack (pick one props cube, place it on another) rendered to mp4 (head + side view), with placement metrics |
+| `stack_sim.py` | scripted sim stack (pick one props cube, place it on another) rendered to mp4 (head + side view): waypoint plan checked for >= 5 cm clearance to the other arm, placement metrics, plan for `stack_real.py` |
+| `plan_check.py` | clearance of one arm's joint-space paths to the other arm (at its actual q) and the mount; used by `stack_sim.py` |
+| `stack_real.py` | **moves the arm**: replays a `stack_sim.py` plan (`plan_ok` only) on the real arm with libfranka joint motion at speed <= 0.2; checks both arms' q first, reach after every move, the grasp; `--dry-run` reads q only |
 | `make_run.py` | set up `runs/<name>/` from a capture: inputs (head view masked beyond the desk), `./check`, `TASK.md` from `TASK_TEMPLATE.md` |
 | `depth_calib.py` | per-camera depth scale + tilt fitted to the fingertip-touched desk plane, stored in meta.json (capture.py runs it) |
 | `check.py` | score a props MJCF against a capture: load (MuJoCo + RCS env), interpenetration, settle drift; per camera, depth agreement after correction and real objects missing from the sim (raised-above-desk blobs); per object, depth error pooled over the cameras |
