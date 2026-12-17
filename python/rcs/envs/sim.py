@@ -2,7 +2,9 @@ import logging
 from typing import Any, cast
 
 import gymnasium as gym
+import mujoco
 from rcs._core.common import RobotPlatform
+from rcs.envs.base import SimEnv
 from rcs.envs.space_utils import ActObsInfoWrapper
 
 from rcs import sim
@@ -38,6 +40,43 @@ class RobotSimWrapper(ActObsInfoWrapper):
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         self.sim_robot.clear_collision_flag()
         return super().reset(seed=seed, options=options)
+
+
+class OSCSimEnv(SimEnv):
+    """SimEnv whose physics steps run the real FR3 controllers of its SimOSCRobots (rcs.sim.franka_osc) at
+    1 kHz: before every physics step each robot computes its torque, as the real 1 kHz control loop does.
+    Needs async_control and a 1 ms model timestep (the plant's physics_timestep)."""
+
+    def __init__(self, sim: sim.Sim, robots: list, return_state=True) -> None:
+        super().__init__(sim, return_state=return_state)
+        if not sim.get_config().async_control:
+            msg = "OSCSimEnv needs async_control"
+            raise ValueError(msg)
+        self.osc_robots = list(robots)
+
+    def _step_physics(self, n: int):
+        for _ in range(n):
+            for robot in self.osc_robots:
+                robot.pre_step()
+            self.sim.step(1)
+
+    def step_sim(self):
+        cfg = self.sim.get_config()
+        if self._replay_state is not None:
+            self.sim.set_state(self._replay_state[0], self._replay_state[1])
+            self._replay_state = None
+            return
+        self._step_physics(round(1 / cfg.frequency / self.sim.model.opt.timestep))
+        # mj_step leaves body / site poses at the start of its last step; observations (and the next
+        # controller tick's target conversion) see the current state, as on the real arm
+        mujoco.mj_kinematics(self.sim.model, self.sim.data)
+        mujoco.mj_comPos(self.sim.model, self.sim.data)
+        if cfg.realtime:
+            self.frame_rate.frame_rate = cfg.frequency
+            self.frame_rate()
+
+    def apply_sim_state(self):
+        self._step_physics(2)
 
 
 class GripperWrapperSim(ActObsInfoWrapper):
