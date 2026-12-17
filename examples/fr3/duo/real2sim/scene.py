@@ -30,6 +30,7 @@ sys.path.insert(0, str(DUO / "matching"))
 
 import rcs  # noqa: E402
 from duo_config import apply_calibrated_mount  # noqa: E402
+from sim_gripper import GRIP_FORCE_N, apply_gripper_force  # noqa: E402
 from rcs.envs.configs import EmptyWorldFR3DuoMatched  # noqa: E402
 
 ARMS = ("left", "right")
@@ -216,12 +217,15 @@ def camera_pose_cv(model, data, name: str) -> np.ndarray:
 def build(props: str | Path | None = None, q: dict[str, list[float]] | None = None,
           intrinsics: dict[str, dict] | None = None, wrist_calibration: bool = True,
           keep_floor: bool | None = None, gripper_closure: dict[str, float] | None = None,
-          head_calibration: bool = True) -> tuple[mujoco.MjModel, mujoco.MjData]:
+          head_calibration: bool = True, grip_force: float | None = GRIP_FORCE_N) -> tuple[mujoco.MjModel, mujoco.MjData]:
     """Compiled model + data: arms at q (default RCS duo home), grippers at the given closure (0 open .. 1
-    closed), wrist cameras (hand-eye) and head camera (calib_head.py) calibrated when available.
+    closed), wrist cameras (hand-eye) and head camera (calib_head.py) calibrated when available, finger
+    actuators capped to the real grip force (per pad, N; None: RCS's uncapped servo).
     make_env() keeps RCS's CAD camera poses."""
     composer = compose(props, keep_floor=keep_floor, intrinsics=intrinsics)
     model = composer.get_model()
+    if grip_force is not None:
+        apply_gripper_force(model, grip_force)
     data = mujoco.MjData(model)
     if q is None:
         q = {"left": list(rcs.HOME_POSITIONS["FR3_DUO_LEFT"]), "right": list(rcs.HOME_POSITIONS["FR3_DUO_RIGHT"])}
@@ -241,7 +245,7 @@ def make_env(props: str | Path, **overrides):
     for k, v in overrides.items():
         setattr(cfg, k, v)
     composer = compose(props)  # same scene as build(): floor removed
-    return creator.create_env_from_model(cfg, composer)
+    return apply_gripper_force(creator.create_env_from_model(cfg, composer))
 
 
 if __name__ == "__main__":

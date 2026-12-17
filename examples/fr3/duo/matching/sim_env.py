@@ -20,7 +20,7 @@ from rcs.envs.configs import EmptyWorldFR3Duo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # duo_config.py
 from duo_config import apply_calibrated_mount  # noqa: E402
-from sim_gripper import apply_gripper_servo, apply_gripper_width_map  # noqa: E402
+from sim_gripper import apply_gripper_force, apply_gripper_servo, apply_gripper_width_map  # noqa: E402
 
 ARMS = ("left", "right")
 FREQUENCY = 20
@@ -96,7 +96,7 @@ def make_sim_env(mcfg: SimMatchConfig | None = None, realistic_gripper: bool = F
         env = creator.create_env(cfg)
     env.reset()
     if realistic_gripper:
-        apply_gripper_servo(env)
+        apply_gripper_force(apply_gripper_servo(env))
     return env
 
 

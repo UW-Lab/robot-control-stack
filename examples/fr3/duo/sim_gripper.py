@@ -6,6 +6,9 @@ RCS's sim gripper is a soft position servo (kp 100, kv 10: every move ~0.22 s re
 its width map is off (min_joint_width 1.0 while the pads touch at driver angle 0.824, so "closed" reads
 0.177 and every commanded width lands too wide).
 
+Grip force: apply_gripper_force(model or env) caps the finger actuator so a grasp squeezes with ~50 N per pad
+like the real gripper (uncapped, the sim squeezes 130-460 N). Part of make_realistic_gripper.
+
 Three parts, all needed:
   apply_gripper_width_map(cfg)   config, before create_env: normalized width = pad gap / 85 mm at both ends
                                  (the pad gap is linear in the driver angle to within 3 mm in between)
@@ -37,6 +40,13 @@ SERVO_KP, SERVO_KV = 1000.0, 32.0  # RCS / menagerie default 100, 10
 DELAY_TICKS = 1  # at 20 Hz: 50 ms, plus ~5 ms servo start = 54 ms
 MAX_SPEED_MM_S = 100.0  # the configured speed; measured full strokes: right 103, left 96 mm/s (10-90 %)
 _MENAGERIE_GAIN_PER_KP = 0.3137255 / 100.0  # gainprm[0] / kp in the MJCF (ctrl 0..255 -> tendon target)
+# Grip force. The real gripper squeezes at the configured force (FrankaDuoEnv: 50 N per finger); RCS's
+# SimGripper ignores the force argument and its servo has no force limit, so a closed grasp squeezes with
+# whatever the servo error gives: ~280 N per pad on a 40 mm cube, 130-460 N over 20-60 mm (real2sim/pick_sim.py,
+# 2026-12-16). Capping the tendon actuator force gives a per-pad normal force of ~8.8 N per unit of actuator
+# force, nearly independent of the grasp width (8.5-9.1 over 20-60 mm), so the cap is newtons / 8.8.
+GRIP_FORCE_N = 50.0
+PAD_N_PER_ACTUATOR = 8.8
 
 
 def apply_gripper_width_map(cfg):
@@ -59,6 +69,24 @@ def apply_gripper_servo(env, kp: float = SERVO_KP, kv: float = SERVO_KV):
     if n == 0:
         raise RuntimeError("no *fingers_actuator in the sim model")
     return env
+
+
+def apply_gripper_force(model_or_env, newtons: float = GRIP_FORCE_N):
+    """Cap every Robotiq finger actuator so a closed grasp squeezes with ~newtons per pad (None: no cap)."""
+    m = model_or_env if hasattr(model_or_env, "actuator_forcerange") else model_or_env.get_wrapper_attr("sim").model
+    n = 0
+    for i in range(m.nu):
+        if m.actuator(i).name.endswith("fingers_actuator"):
+            if newtons is None:
+                m.actuator_forcelimited[i] = 0
+            else:
+                lim = float(newtons) / PAD_N_PER_ACTUATOR
+                m.actuator_forcelimited[i] = 1
+                m.actuator_forcerange[i] = [-lim, lim]
+            n += 1
+    if n == 0:
+        raise RuntimeError("no *fingers_actuator in the sim model")
+    return model_or_env
 
 
 class GripperShaper:
@@ -108,5 +136,6 @@ class GripperShaperWrapper(gym.Wrapper):
 
 
 def make_realistic_gripper(env, dt: float = 0.05):
-    """apply_gripper_servo + GripperShaperWrapper on an env built with apply_gripper_width_map(cfg)."""
-    return GripperShaperWrapper(apply_gripper_servo(env), dt)
+    """apply_gripper_servo + apply_gripper_force + GripperShaperWrapper on an env built with
+    apply_gripper_width_map(cfg)."""
+    return GripperShaperWrapper(apply_gripper_force(apply_gripper_servo(env)), dt)
