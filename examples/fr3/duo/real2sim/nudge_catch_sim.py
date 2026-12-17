@@ -46,6 +46,8 @@ import numpy as np  # noqa: E402
 import pick_sim as P  # noqa: E402
 from plan_check import MIN_CLEARANCE_M, Clearance  # noqa: E402
 from stack_sim import Recorder  # noqa: E402
+from task_scene import (RobotiqProfile, OPEN_GAP_MM, PAD_ROLL, PAD_SOLREF, _arm_of, _desk_top, _pad_rise, _under,  # noqa: E402,F401
+                        build, gap_ctrl)
 
 DQ_MAX = np.array([2.0, 2.0, 2.0, 2.0, 2.5, 2.5, 2.5])  # libfranka example motion generator, rad/s
 DDQ_MAX = 5.0  # rad/s^2
@@ -73,11 +75,8 @@ HIGH = 0.10  # transit height above the ball top
 LIFT = 0.10
 FINGER_CLEARANCE = 0.004
 GRASP_BELOW = 0.003  # pads close this far below the ball's equator (above it the ball squeezes out downward)
-PAD_SOLREF = 0.002  # [s] pad contact time constant, see build()
-PAD_ROLL = 0.002  # [m] Robotiq pad rolling friction (contact patch), see build()
 PARK_BACK = 0.12  # after the push the pusher backs off this far against the push, high, out of the catcher's way
 MAX_DEVIATION = 0.01
-OPEN_GAP_MM = 85.0
 
 
 def franka_profile(q0, q1, speed: float, dt: float) -> np.ndarray:
@@ -124,65 +123,6 @@ def orientation(R_now, finger_dir, closing_world):
     return np.column_stack([A, n, np.cross(A, n)]) @ np.column_stack([a, b, np.cross(a, b)]).T
 
 
-def gap_ctrl(gap_mm: float) -> float:
-    """Robotiq actuator ctrl for a pad gap (sim_gripper's width map: linear in ctrl between 85 mm and 0)."""
-    from sim_gripper import CTRL_CLOSED, CTRL_OPEN
-    w = np.clip(gap_mm / OPEN_GAP_MM, 0, 1)
-    return float(CTRL_CLOSED + (CTRL_OPEN - CTRL_CLOSED) * w)
-
-
-def build(props, meta, ball, params):
-    """scene.build with both grippers open + one-at-a-time physics variants on the ball (MJCF-level where
-    compile-time constants depend on it)."""
-    import scene
-    p = Path(props)
-    spec = mujoco.MjSpec.from_file(str(p))
-    b = spec.body(ball)
-    g = next(x for x in b.geoms if x.type == mujoco.mjtGeom.mjGEOM_SPHERE)
-    if "mu_roll" in params:
-        # MuJoCo uses the larger of the two geoms' coefficients per contact, so the surfaces the ball rolls on
-        # (desk, track; astra gave the desk 0.001) get the same rolling value, or they set the floor
-        g.condim = 6
-        g.friction = [g.friction[0], g.friction[1], params["mu_roll"]]
-        for other in spec.geoms:
-            if other is not g:
-                other.friction = [other.friction[0], other.friction[1], params["mu_roll"]]
-    if "mu_slide" in params:
-        g.friction = [params["mu_slide"], g.friction[1], g.friction[2]]
-    if "bounce_damping" in params:  # solref damping ratio: 1 = critically damped (no bounce), lower = bouncier
-        g.solref = [0.004, params["bounce_damping"]]
-    tmp = p.with_name(f"_nudge_{os.getpid()}.xml")
-    tmp.write_text(spec.to_xml())
-    try:
-        model, data = scene.build(tmp, q=meta["q"], gripper_closure={"left": 0.0, "right": 0.0},
-                                  wrist_calibration=False)
-    finally:
-        tmp.unlink(missing_ok=True)
-    # Robotiq pads: priority 1 + condim 3 in the gripper model, so a pad contact has no torsional or rolling
-    # friction, and a sphere held by two point contacts spins and rolls along the pads and drops out on the lift
-    # (a cube's face contact hides this). Real silicone pads touch over a patch that resists both: condim 6 with
-    # the pads' own torsional coefficient (5 mm) and PAD_ROLL rolling (both are lengths ~ patch size).
-    for a in ("left", "right"):
-        for side in ("left", "right"):
-            for g in P._pad_geoms(model, a, side):
-                model.geom_condim[g] = params.get("pad_condim", 6)
-                model.geom_friction[g][2] = params.get("pad_roll", PAD_ROLL)
-                # stiffer contact time constant: at the model's 4 ms a squeezed sphere creeps down and sideways
-                # through the soft friction constraint at a few cm/s with 50 N on 1.4 N (pad friction 0.6-0.7),
-                # which a real pad does not do; 2 ms (2x the timestep) holds it
-                model.geom_solref[g][0] = params.get("pad_solref", PAD_SOLREF)
-    if params.get("level_desk", True):
-        # gravity normal to the touched desk plane, i.e. the desk is level and the duo world frame is what is
-        # tilted (desk normal 1.3 deg off world z). Supporting that: the arm dynamics fits put real gravity
-        # 1.0-1.2 deg off each arm's model frame (matching/reports/fit_tilt_*.json), the ZED IMU puts it
-        # 1.2-1.4 deg off world z (zed_gravity.py), and the ball sits still. With world-z gravity instead the
-        # desk is a 1.3 deg slope (0.22 m/s^2 along +x) and the ball veers off the path.
-        n = np.asarray(scene.load_table_plane()["normal_world"], float)
-        model.opt.gravity[:] = -9.81 * n / np.linalg.norm(n)
-        mujoco.mj_forward(model, data)
-    return model, data, f"props_{ball}"
-
-
 def run(model, data, ball, pusher="right", catcher="left", push_speed=0.2, react_speed=REACT_SPEED,
         ready_ahead=READY_AHEAD, ready_height=READY_HEIGHT, cam_noise=CAM_NOISE, cam_latency=CAM_LATENCY,
         seed=0, video: Path | None = None, trace=None):
@@ -198,6 +138,7 @@ def run(model, data, ball, pusher="right", catcher="left", push_speed=0.2, react
     for a in ("left", "right"):
         data.ctrl[ids[a][2]] = data.qpos[ids[a][0]]
         data.ctrl[gact[a]] = 0.0
+    grip = RobotiqProfile(model, data, gact)
     q_start = {a: data.qpos[ids[a][0]].copy() for a in ("left", "right")}
     u = np.array([0.0, 1.0, 0.0]) if pusher == "right" else np.array([0.0, -1.0, 0.0])  # push direction
     side = np.cross(u, [0, 0, 1])
@@ -304,6 +245,7 @@ def run(model, data, ball, pusher="right", catcher="left", push_speed=0.2, react
             if mv[1] >= len(path):
                 data.qvel[ids[arm][1]] = 0.0
                 del motion[arm]
+        grip.apply()
         mujoco.mj_step(model, data)
         v_ball = float(np.linalg.norm(data.cvel[bid][3:]))
         speed["ball"] = max(speed["ball"], v_ball)
@@ -391,7 +333,7 @@ def run(model, data, ball, pusher="right", catcher="left", push_speed=0.2, react
         step(settle)
 
     def gripper(arm, gap_mm, label, seconds=1.2):
-        data.ctrl[gact[arm]] = 255.0 if gap_mm is None else gap_ctrl(gap_mm)
+        grip.command(arm, gap_mm)  # the real Robotiq's timing (task_scene.RobotiqProfile)
         step(seconds, label=label)
         plan["steps"].append({"name": label, "arm": arm, "kind": "gripper",
                               "command": "grasp" if gap_mm is None else "width",
@@ -682,51 +624,6 @@ def run(model, data, ball, pusher="right", catcher="left", push_speed=0.2, react
             cv2.imwrite(str(video.with_name(f"{video.stem}_{k}.png")), rec.frames[i][:, :, ::-1])
         result["video"] = str(video)
     return result
-
-
-def _arm_of(model, b):
-    while b > 0:
-        n = model.body(b).name
-        for a in ("left", "right"):
-            if n.startswith((f"robot{a}_", f"gripper{a}_", f"{a}_d405", f"{a}_wrist")):
-                return a
-        b = model.body_parentid[b]
-    return ""
-
-
-def _pad_rise(model, data, arm, act, bid, width) -> float:
-    """How far the pad centres drop between the fully open gripper and the pads touching an object `width`
-    wide, measured on a copy of the sim with the ball moved out of the way (nothing else changes)."""
-    d = mujoco.MjData(model)
-    d.qpos[:], d.qvel[:], d.ctrl[:], d.act[:] = data.qpos, 0, data.ctrl, data.act
-    j = model.body_jntadr[bid]
-    d.qpos[model.jnt_qposadr[j] + 2] += 1.0
-    mujoco.mj_forward(model, d)
-    z0 = P.tcp(model, d, arm)[0][2]
-    pads = P._pad_geoms(model, arm, "left"), P._pad_geoms(model, arm, "right")
-    d.ctrl[act] = 255.0
-    for _ in range(int(2.0 / model.opt.timestep)):
-        mujoco.mj_step(model, d)
-        fl, fr = (d.geom_xpos[g[0]] for g in pads)
-        # inner faces: pad centre distance minus the two pads' thickness (smallest half size, each side)
-        th = float(np.min(model.geom_size[pads[0][0]]) + np.min(model.geom_size[pads[1][0]]))
-        if np.linalg.norm(fl - fr) - th <= width:
-            return float(z0 - P.tcp(model, d, arm)[0][2])
-    raise RuntimeError("gripper closed without reaching the ball width")
-
-
-def _under(model, b, root) -> bool:
-    while b > 0:
-        if b == root:
-            return True
-        b = model.body_parentid[b]
-    return False
-
-
-def _desk_top(model, data) -> float:
-    import scene
-    pl = scene.load_table_plane()
-    return float(pl["point_world"][2]) if pl else 0.056
 
 
 def _support_top(model, data, bid, b0) -> float:
