@@ -78,6 +78,8 @@ def launch():
     return _APP
 
 
+PAD_TOUCH_TOL_M = 0.0005  # see IsaacDuoPolicyEnv._pad_contacts (a held ball sat 0.05 mm off a mirrored pad)
+
 # video side camera (RCS world): in front of the duo, looking back at both arms and the desk
 SIDE_EYE, SIDE_TARGET, SIDE_FOVY, SIDE_WH = (1.85, -0.08, 0.80), (0.42, -0.08, 0.36), 52.0, (1280, 720)
 
@@ -133,6 +135,11 @@ class IsaacDuoPolicyEnv:
         # MuJoCo: info, helpers, mirror for contacts / aborts / logging (no camera, no noise draws)
         self.k = E.DuoPolicyEnv(props, inputs, ball=ball, params=params, seed=seed, cam_noise=0.0,
                                 cam_latency=cam_latency, camera=False)
+        # Grade pad contact on the mirror with a small tolerance: the mirror poses MuJoCo's pads from Isaac's
+        # joint angles, and a ball held in Isaac can sit a fraction of a mm off them (no MuJoCo contact).
+        self._mj_pad_contacts = self.k._pad_contacts
+        self.k._pad_contacts = self._pad_contacts
+        self.pad_gap_log = []
         self.rng = np.random.default_rng(seed)
         self.cam_noise, self.cam_latency = cam_noise, cam_latency
         self.video = video
@@ -464,6 +471,24 @@ class IsaacDuoPolicyEnv:
         cv2.putText(f, f"isaac t {t:5.2f}", (10, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
         return f
 
+    def _pad_contacts(self, arm):
+        """Pad sides touching something in the mirror, or within PAD_TOUCH_TOL_M of the ball."""
+        import mujoco
+
+        k, m, d = self.k, self.k.model, self.k.data
+        n = self._mj_pad_contacts(arm)
+        near, gaps = set(), {}
+        for g in k.pads[arm]:
+            side = "l" if "left_pad" in m.body(m.geom_bodyid[g]).name else "r"
+            dist = mujoco.mj_geomDistance(m, d, g, k.gid, 0.02, None)
+            gaps[side] = min(gaps.get(side, 1.0), dist)
+            if dist <= PAD_TOUCH_TOL_M:
+                near.add(side)
+        t = round(d.time - k.t0, 3)
+        if arm == "left" and (not self.pad_gap_log or self.pad_gap_log[-1]["t"] != t):
+            self.pad_gap_log.append({"t": t, **{s_: round(v * 1e3, 2) for s_, v in gaps.items()}})
+        return max(n, len(near))
+
     def _compose(self, side_rgb, head_bgr, t):
         """Side view, the head camera (what the policy sees, with its debug points) inset, captions below."""
         import cv2
@@ -556,6 +581,7 @@ def run_episode(policy_path, props, inputs, task="nudge_catch", ball="baseball",
     res["gripper_events"] = env.log["events"]
     if trace:  # per 50 ms step: ball position / speed, pads touching it, both TCP positions
         res["trace"] = env.log["ball"]
+        res["pad_gap_mm"] = env.pad_gap_log
     res["backend"] = "isaac"
     res["wall_s"] = round(time.perf_counter() - t_wall, 1)
     if video and env.video_frames:
