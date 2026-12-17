@@ -8,3 +8,6 @@ matching/suite/*/*.npz
 matching/tools/franka_model_dump
 # in-progress fit state
 matching/reports/*_progress.json
+# real2sim captures (camera images, incl. people in the head view) and agent runs stay local
+real2sim/inputs/
+real2sim/runs/

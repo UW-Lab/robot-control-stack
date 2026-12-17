@@ -1,0 +1,42 @@
+# real2sim: scene building for the FR3 duo
+
+The robot side of the scene is fixed by RCS (calibrated arm bases, matched joint dynamics, ZED Mini head
+camera, D405 wrist cameras with the hand-eye calibration from `matching/calib_cam.py`). An agent (astra = Codex,
+`gpt-6.3-astra`) writes only the **props MJCF**: desk, objects, everything else. It goes into RCS through
+`SimEnvCreatorConfig.world_frame_objects`, so the result is a normal RCS gym env (`scene.make_env`).
+
+| file | what |
+|---|---|
+| `scene.py` | compose RCS duo + props: `build()` (MjModel/MjData at q, real intrinsics, gripper closure), `make_env()` (RCS gym env) |
+| `capture.py` | freeze one real observation: D405 RGB + depth (undistorted), ZED Mini (if available), q (readOnce), extrinsics, table plane. Nothing moves. |
+| `zed_grab.py` | ZED Mini grab; runs under `/usr/bin/python3` (has pyzed) |
+| `calib_head.py` | head (ZED Mini) extrinsics from one capture: board via both calibrated wrist cameras, snapped to the touched desk plane, joint fit with the ZED desk depth -> `head_calib.json` (applied by `scene.build`; `capture.py --refresh <dir>` updates an old capture) |
+| `make_run.py` | set up `runs/<name>/` from a capture: inputs (head view masked beyond the desk), `./check`, `TASK.md` from `TASK_TEMPLATE.md` |
+| `depth_calib.py` | per-camera depth scale + tilt fitted to the fingertip-touched desk plane, stored in meta.json (capture.py runs it) |
+| `check.py` | score a props MJCF against a capture: load (MuJoCo + RCS env), interpenetration, settle drift; per camera, depth agreement after correction and real objects missing from the sim (raised-above-desk blobs); per object, depth error pooled over the cameras |
+| `inputs/<stamp>/` | captures |
+| `runs/<name>/` | agent workspaces: `TASK.md`, `inputs/` copy, `./check`, the agent's `props.xml` / `NOTES.md`, its event log |
+
+    source ~/miniforge3/bin/activate rcs
+    python capture.py --gripper 1 0                      # left closed, right open (by eye; Robotiq not read)
+    python check.py runs/<name>/props.xml --inputs inputs/<stamp>
+    python scene.py runs/<name>/props.xml                # viewer
+
+    # an agent run (prompt BEFORE -i: -i is variadic)
+    cd runs/<name> && codex exec "Read TASK.md ..." -C "$PWD" -s workspace-write --skip-git-repo-check \
+        --json -o final_message.md -i inputs/left_wrist.png inputs/right_wrist.png < /dev/null > astra_events.jsonl
+
+Depth: D405 at ~0.6 m over the desk reads 1.1-2.8 % long (corrected) and jitters ~13 mm per frame, and single
+frames make up depth on surfaces with no texture (a plain cube top read 7 cm too far). capture.py uses the default preset,
+a 30-frame median, and invalidates pixels valid in < 80 % of the frames or with std > 25 mm: ~70 % coverage,
+desk MAD ~3-4 mm. Top faces with no texture stay invalid, so a missing plain object can go undetected; its
+per-object depth error still counts where its edges are visible. Each pipeline session saves and restores the
+depth sensor's options. If a D405 stops delivering frames ("Frame didn't arrive"), hardware_reset() it.
+
+Head camera: ZED Mini serial 17392595 (if it shows only its HID interface 2b03:f681, reseat/flip the USB-C cable).
+Its depth is far better than the D405s' (desk MAD ~1 mm vs 3-4 mm; the D405s misread plain cube faces by 1-3 cm),
+so trust the head where it sees an object. The head view shows the room and people behind the desk: mask it
+(beyond the desk plane, see runs/astra-zeroshot-v3/inputs/head_mask.png) before giving it to an external agent.
+Head calibration is ~+-5 mm / 0.5 deg (the two wrist hand-eyes disagree ~10 mm in plane).
+
+Known gaps: gripper closure is set by eye. make_env() keeps RCS's CAD camera poses (build() applies the calibrations).
