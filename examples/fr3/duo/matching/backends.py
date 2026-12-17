@@ -93,6 +93,8 @@ class SimBackend:
         self._f0 = m.dof_frictionloss[arm_joint_ids(m, arm)[1]].copy()  # MJCF level, before any switching
         self._act0 = (m.actuator_gainprm[aids].copy(), m.actuator_biasprm[aids].copy(),
                       m.actuator_ctrllimited[aids].copy(), float(m.opt.timestep))
+        dadr = arm_joint_ids(m, arm)[1]
+        self._solver0 = (m.dof_solref[dadr].copy(), m.dof_solimp[dadr].copy(), int(m.opt.noslip_iterations))
         self.set_params(self.mcfg)
         self.reset(q_home(arm))
 
@@ -104,6 +106,10 @@ class SimBackend:
         self._dadr = arm_joint_ids(self.sim.model, self.arm)[1]
         self.f_kin = np.asarray(mcfg.frictionloss, float) if mcfg.frictionloss is not None else self._f0.copy()
         self.sim.model.dof_frictionloss[self._dadr] = self.f_kin
+        solref0, solimp0, noslip0 = self._solver0
+        self.sim.model.dof_solref[self._dadr] = mcfg.friction_solref if mcfg.friction_solref is not None else solref0
+        self.sim.model.dof_solimp[self._dadr] = mcfg.friction_solimp if mcfg.friction_solimp is not None else solimp0
+        self.sim.model.opt.noslip_iterations = mcfg.noslip_iterations if mcfg.noslip_iterations is not None else noslip0
         if mcfg.static_ratio is not None:
             self.f_stat = self.f_kin * np.asarray(mcfg.static_ratio, float)
             self.stick_vel = np.broadcast_to(np.asarray(mcfg.stick_vel if mcfg.stick_vel is not None else 1e-3, float), (7,))

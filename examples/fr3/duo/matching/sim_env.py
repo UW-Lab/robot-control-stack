@@ -47,6 +47,12 @@ class SimMatchConfig:
     # Desk's mount angles) compensates g_model. Applied as the pose-dependent residual sum_b m_b J_b^T (g_true -
     # g_model) over the arm's subtree (osc_sysid_plan.md §9.4). None: no tilt.
     grav_tilt: list[float] | None = None
+    # arm dofs' frictionloss constraint (solref [timeconst, dampratio], solimp) and the scene's noslip iterations;
+    # None keeps the MJCF value. fit-osc-v2.3 turns noslip off (mujoco_warp has none) and stiffens the friction
+    # constraint instead (osc_sysid_plan.md §9.6).
+    friction_solref: list[float] | None = None
+    friction_solimp: list[float] | None = None
+    noslip_iterations: int | None = None
     # --- torque-level control (§9c.1): instead of MuJoCo position actuators, run the real joint
     # controller at 1 kHz: tau = kp (q_d - q) - kv dq on the 500 Hz ramp, then
     # franka::limitRate(tau_rate, tau, tau_J_d) with tau_J_d reported tau_lag cycles late, then the

@@ -393,3 +393,38 @@ fit-osc-v2.x is validated only near home / fwd / side, with the gripper about 45
 - **Long episodes and warm-up:** multi-minute nullspace drift; a cold-vs-warm pass (pass 1 vs 2–3 differ about 2× more than 2 vs 3).
 - **The start ramp:** the deploy start ramp (`blocking_move_on_start`) is not in the sysid runs; model it in the sim or exclude it from comparisons.
 - **Training randomisation ranges:** from the residual above the floor, the left/right differences, cold/warm, and the initial elbow state.
+
+### 9.6 No noslip: fit-osc-v2.3 for IsaacLab Newton (`matching/fit_noslip.py`, 2026-12-16)
+
+mujoco_warp, which IsaacLab's Newton solver runs, has no noslip pass (`NotImplementedError("noslip solver not implemented")`). Per-step stick-slip friction writes also rebuild the Newton solver model, about 450 ms per env step. So v2.2 cannot run as fitted in Isaac.
+
+- **Cost of dropping both on v2.2, held-out medians (p mm / r mrad / q mrad):**
+  - Right task slow test: 1.41/9.0/16.9 → 1.74/16.0/20.2.
+  - Right task slow, other train half: 1.23/6.4/12.9 → 1.73/18.7/19.9.
+  - Home pass 3: 0.98/6.1/10.0 → 1.05/8.7/11.9.
+  - Noslip is almost all of it. Dropping stick-slip alone (kinetic friction only) changes little.
+  - Without noslip, the soft frictionloss constraint (MuJoCo default solref 0.02, solimp 0.9/0.95) lets the arm creep where the real arm sticks.
+- **Fix: a stiffer frictionloss constraint on the arm dofs, everything else v2.2.**
+  - Scanned on the right arm's held-out sets: timeconst 0.005 / 0.01 s × solimp 0.9/0.95, 0.99/0.999, 0.999/0.9999. Timeconst ≥ 0.005 s stays above MuJoCo's 2·dt floor at Newton's 2.5 ms step.
+  - Picked solref [0.01, 1] with solimp [0.99, 0.999, 0.001, 0.5, 2]. The 0.999 variants score the same; 0.9/0.95 is worse on rotation.
+  - Settings: noslip 0, one friction level (static = kinetic). The YAML carries `friction_solref`, `friction_solimp` and `noslip_iterations`.
+  - Isaac writes them as `mujoco:solreffriction` / `solimpfriction`.
+
+  | held-out set (p / r / q medians) | right v2.2 → v2.3 | left v2.2 → v2.3 |
+  |---|---|---|
+  | home pass 3 | 0.98/6.1/10.0 → 0.94/6.7/10.0 | 0.98/5.2/8.8 → 0.85/5.1/8.7 |
+  | task taper | 1.30/12.1/21.2 → 1.29/12.0/21.1 | 1.33/6.0/10.7 → 1.36/6.0/10.9 |
+  | task slow test | 1.41/9.0/16.9 → 1.46/8.8/16.1 | 2.19/8.6/13.7 → 1.99/8.1/14.5 |
+  | task slow, other train half | 1.23/6.4/12.9 → 1.23/7.4/12.3 | 1.98/6.6/10.7 → 1.88/4.9/9.4 |
+
+- **Checks:**
+  - `franka_osc_check.py --model v2.3`: the package matches the twin within 0.015 mrad.
+  - Closed-loop tracking of the 4 stage-1 rotate paths (right arm, fixed table): Isaac v2.3 (2.5 ms physics, 5 ms OSC) vs rcs v2.3 at the same rates differs by 0.05 mm / 0.1 mrad RMS. rcs v2.3 at 1 ms vs at 2.5/5 ms differs by 0.06 mm / 0.2 mrad.
+  - Against the real track runs (RMS mm / mrad):
+
+    | path | rcs v2.2 | rcs v2.3 | Isaac v2.3 |
+    |---|---|---|---|
+    | arc+90 | 2.06/26.0 | 2.07/26.4 | 2.10/26.4 |
+    | arc+60 | 1.82/25.0 | 1.83/25.4 | 1.84/25.4 |
+    | arc−90 | 2.22/18.6 | 2.19/18.5 | 2.22/18.5 |
+    | arc−60 | 2.80/20.6 | 2.78/20.7 | 2.80/20.7 |

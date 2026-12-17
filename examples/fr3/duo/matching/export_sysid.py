@@ -8,6 +8,7 @@ payload as one rigid body, and the held-out scores it was validated with.
     python export_sysid.py --model v2-rate300   -> ../sysid/fr3_duo_osc_fit-osc-v2-rate300.yaml
     python export_sysid.py --model v2.1         -> ../sysid/fr3_duo_osc_fit-osc-v2.1.yaml
     python export_sysid.py --model v2.2         -> ../sysid/fr3_duo_osc_fit-osc-v2.2.yaml  (+ gravity tilt, §9.4)
+    python export_sysid.py --model v2.3         -> ../sysid/fr3_duo_osc_fit-osc-v2.3.yaml  (no noslip, §9.6)
 
     from export_sysid import load_sysid
     mcfg, ocfg = load_sysid(path, "right")   # SimMatchConfig, OSCConfig, as the replays use them
@@ -40,6 +41,11 @@ def _cfg_v22(arm, x):
     import fit_tilt
     return fit_tilt.cfg_from_x(arm, x)
 
+
+def _cfg_v23(arm, x):
+    import fit_noslip
+    return fit_noslip.cfg_from_x(arm, x)
+
 MODELS = {
     # fit-osc-v2 armature/damping with the torque rate limit pinned back at 300 Nm/s: v2 did not identify
     # the rate (§5.2 ablation), and the warm start of v2.1 scores the same as v2 on the training set.
@@ -50,7 +56,10 @@ MODELS = {
              "status": "superseded by fit-osc-v2.2", "cfg": _cfg_v2, "osc_log": OSC_LOG},
     # v2.1 + gravity-direction tilt (SimMatchConfig.grav_tilt) + J1-J4 bias refit on home and task-base runs
     "v2.2": {"version": "fit-osc-v2.2", "report": "fit_tilt_{arm}.json", "x": lambda rep: rep["x"],
-             "status": "current", "cfg": _cfg_v22, "osc_log": OSC_LOG_V3},
+             "status": "superseded by fit-osc-v2.3", "cfg": _cfg_v22, "osc_log": OSC_LOG_V3},
+    # v2.2 without noslip (mujoco_warp has none) and stick-slip, a stiffer frictionloss constraint instead
+    "v2.3": {"version": "fit-osc-v2.3", "report": "fit_noslip_{arm}.json", "x": lambda rep: rep["x"],
+             "status": "current", "cfg": _cfg_v23, "osc_log": OSC_LOG_V3},
 }
 
 
@@ -95,16 +104,17 @@ def scores(model: str, arm: str, rep: dict) -> dict:
         rs = [r for r in rows if r.get("kind") == kind]
         return {k: round(float(np.median([r[k] for r in rs])), 2) for k in ("p_mm", "r_mrad", "q_mrad")} if rs else None
     out = {}
-    if model == "v2.2":
+    if model in ("v2.2", "v2.3"):
+        prev = {"v2.2": ("fit-osc-v2.1", "v2.1"), "v2.3": ("fit-osc-v2.2", "v2.2")}[model]
         names = {"taper2": "fast_taper2", "train": "slow_suite_train_split", "test": "slow_suite_test_split"}
         sel = rep["items"]["test"]["home_pass3"]
         for kind, nm in names.items():
             out[nm] = {m: med([{**r, "kind": i["kind"]} for r, i in zip(rep["test"]["home_pass3"][src], sel)], kind)
-                       for m, src in (("fit-osc-v2.1", "v2.1"), ("this", "fit"))}
+                       for m, src in (prev, ("this", "fit"))}
         for g in ("task_taper", "task_slow_test", "task_slow_train_other"):
             out["task_base_" + g.removeprefix("task_")] = {
                 m: med([{**r, "kind": "all"} for r in rep["test"][g][src]], "all")
-                for m, src in (("fit-osc-v2.1", "v2.1"), ("this", "fit"))}
+                for m, src in (prev, ("this", "fit"))}
         out["note"] = ("medians p_mm / r_mrad / q_mrad; task_base_* = low_center/low_twist(_hi) runs, osc-20hz-v3; "
                        "real-vs-real floor there (start-aligned) 0.45-0.62 mm, 2.0-3.7 mrad, 3.1-5.3 mrad")
         return out
@@ -131,7 +141,10 @@ def export(model: str) -> Path:
                "Joint plant on top of the rigid-body FR3 + Robotiq 2F-85 + D405 mount model (MuJoCo scene "
                "EmptyWorldFR3Duo); armature = reflected rotor inertia added to each dof's diagonal.",
                "Friction: Coulomb (MuJoCo frictionloss) at 'kinetic' while |dq| >= stick_vel, at 'static' while "
-               "|dq| < stick_vel, switched every physics step.",
+               "|dq| < stick_vel, switched every physics step (v2.3: one level, static = kinetic).",
+               "Solver (v2.3): noslip_iterations is the scene's MuJoCo noslip pass (0: off, as mujoco_warp has none); "
+               "friction_solref / friction_solimp are the arm dofs' frictionloss constraint (MuJoCo dof_solref / "
+               "dof_solimp, IsaacLab Newton mujoco.solreffriction / solimpfriction). Absent: the scene's (noslip 5).",
                "bias: constant joint torque added to the plant (gravity-model / torque-sensor offset of the real arm).",
                "grav_tilt_rad [about world x, about world y] (v2.2): the plant feels gravity rotated by R = Ry*Rx "
                "while the OSC's model keeps the nominal one; applied as tau = sum over the arm subtree from link1 of "
@@ -152,10 +165,14 @@ def export(model: str) -> Path:
         f = lambda v: [round(float(a), 6) for a in v]
         doc["arms"][arm] = {
             "joint_plant": {"friction_kinetic_nm": f(c.frictionloss),
-                            "friction_static_nm": f(np.array(c.frictionloss) * np.array(c.static_ratio)),
+                            "friction_static_nm": f(np.array(c.frictionloss) * np.array(
+                                c.static_ratio if c.static_ratio is not None else 1.0)),
                             "stick_vel_rad_s": f(c.stick_vel), "damping_nms_rad": f(c.damping),
                             "armature_kgm2": f(c.armature), "bias_nm": f(c.bias),
-                            "grav_tilt_rad": f(c.grav_tilt) if c.grav_tilt is not None else []},
+                            "grav_tilt_rad": f(c.grav_tilt) if c.grav_tilt is not None else [],
+                            **({"friction_solref": f(c.friction_solref), "friction_solimp": f(c.friction_solimp),
+                                "noslip_iterations": int(c.noslip_iterations)} if c.noslip_iterations is not None
+                               else {})},
             "torque_path": {"rate_hz": 1000, "tau_rate_nm_s": float(c.tau_rate), "tau_lag_cycles": int(c.tau_lag),
                             "torque_limit_nm": f(c.torque_limit), "physics_timestep_s": float(c.torque_timestep)},
             "joint_controller": {"kp": f(c.kp), "kd": f(c.kv), "interp": "linear 500 Hz ramp per 20 Hz target",
@@ -179,12 +196,15 @@ def load_sysid(path, arm: str):
     jp, tp = d["joint_plant"], d["torque_path"]
     base = fitted_cfg(arm)  # gains/interp/fixed fields of the joint fit
     kin = np.array(jp["friction_kinetic_nm"])
+    ratio = np.array(jp["friction_static_nm"]) / kin
     mcfg = SimMatchConfig(**{**base.__dict__, "kp": d["joint_controller"]["kp"], "kv": d["joint_controller"]["kd"],
                              "interp": True, "frictionloss": list(kin),
-                             "static_ratio": list(np.array(jp["friction_static_nm"]) / kin),
+                             "static_ratio": None if np.allclose(ratio, 1.0) else list(ratio),
                              "stick_vel": jp["stick_vel_rad_s"], "damping": jp["damping_nms_rad"],
                              "armature": jp["armature_kgm2"], "bias": jp["bias_nm"], "torque_ctrl": True,
                              "grav_tilt": jp.get("grav_tilt_rad") or None,
+                             "friction_solref": jp.get("friction_solref"), "friction_solimp": jp.get("friction_solimp"),
+                             "noslip_iterations": jp.get("noslip_iterations"),
                              "tau_rate": tp["tau_rate_nm_s"], "tau_lag": tp["tau_lag_cycles"],
                              "torque_limit": tp["torque_limit_nm"], "torque_timestep": tp["physics_timestep_s"]})
     oc = {k: v for k, v in d["osc"].items() if k != "config_version"}
@@ -204,7 +224,12 @@ def main():
         got, _ = load_sysid(out, arm)
         for k in ("frictionloss", "damping", "armature", "bias", "kp", "kv", "torque_limit", "stick_vel"):
             assert np.allclose(getattr(ref, k), getattr(got, k), atol=1e-5), (arm, k)
-        assert np.allclose(np.array(ref.frictionloss) * ref.static_ratio, np.array(got.frictionloss) * got.static_ratio, atol=1e-5)
+        assert (ref.static_ratio is None) == (got.static_ratio is None), (arm, "static_ratio")
+        assert ref.static_ratio is None or np.allclose(np.array(ref.frictionloss) * ref.static_ratio,
+                                                       np.array(got.frictionloss) * got.static_ratio, atol=1e-5)
+        for k in ("friction_solref", "friction_solimp", "noslip_iterations"):
+            assert (getattr(ref, k) is None) == (getattr(got, k) is None), (arm, k)
+            assert getattr(ref, k) is None or np.allclose(getattr(ref, k), getattr(got, k), atol=1e-9), (arm, k)
         assert (ref.grav_tilt is None) == (got.grav_tilt is None)
         assert ref.grav_tilt is None or np.allclose(ref.grav_tilt, got.grav_tilt, atol=1e-6), (arm, "grav_tilt")
         assert ref.tau_rate == got.tau_rate and ref.tau_lag == got.tau_lag and ref.interp == got.interp

@@ -62,6 +62,10 @@ class FrankaPlant:
     tau_lag: int = 0  # 1 ms cycles
     torque_limit: list[float] = field(default_factory=lambda: [87.0] * 4 + [12.0] * 3)
     physics_timestep: float = 0.001
+    # arm dofs' frictionloss constraint and the scene's noslip pass (fit-osc-v2.3); None keeps the model's
+    friction_solref: list[float] | None = None
+    friction_solimp: list[float] | None = None
+    noslip_iterations: int | None = None
     joint_kp: list[float] | None = None  # the real joint controller (homing between OSC segments)
     joint_kd: list[float] | None = None
 
@@ -107,6 +111,9 @@ def load_sysid(path: str | Path, arm: str) -> tuple[FrankaPlant, FrankaOSCConfig
         armature=jp["armature_kgm2"],
         bias=jp["bias_nm"],
         grav_tilt=list(jp.get("grav_tilt_rad") or []),
+        friction_solref=jp.get("friction_solref"),
+        friction_solimp=jp.get("friction_solimp"),
+        noslip_iterations=jp.get("noslip_iterations"),
         tau_rate=float(tp["tau_rate_nm_s"]),
         tau_lag=int(tp["tau_lag_cycles"]),
         torque_limit=tp["torque_limit_nm"],
@@ -256,6 +263,12 @@ class FrankaOSCArm:
         self.f_stat = np.asarray(plant.friction_static, float)
         self.stick_vel = np.broadcast_to(np.asarray(plant.stick_vel, float), (7,))
         m.dof_frictionloss[self.dadr] = self.f_kin
+        if plant.friction_solref is not None:
+            m.dof_solref[self.dadr] = plant.friction_solref
+        if plant.friction_solimp is not None:
+            m.dof_solimp[self.dadr] = plant.friction_solimp
+        if plant.noslip_iterations is not None:
+            m.opt.noslip_iterations = plant.noslip_iterations  # scene-wide
         # pure torque motors: ctrl = tau
         m.actuator_gainprm[self.aids, :] = 0.0
         m.actuator_gainprm[self.aids, 0] = 1.0

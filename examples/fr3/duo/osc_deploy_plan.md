@@ -121,7 +121,8 @@ From `~/e2erl`, env `e2erl`, each python under `systemd-run --user --scope --qui
 | Stage 0 hold (60 s zero action, under full load) | `python scripts/deploy/run.py --backend real --mode hold` |
 | Stage 0 moves (per signed axis: 10 steps at 2 cm / 0.1 rad lead, 10 at zero; ends ~5 cm from start) | `python scripts/deploy/run.py --backend real --mode moves` |
 | Stage 1 task-like paths (rotate-task approach, arc around a block spot with the gripper turning, retreat; no block) | `python scripts/deploy/task_streams.py` writes `deploy_paths/`, then `python scripts/deploy/run.py --backend real --mode track --path-fp deploy_paths/<stream>.npz` |
-| Stage 2 open-loop replay | `python scripts/deploy/run.py --backend real --mode replay --actions-fp <run>/run.npz` |
+| Stage 2 open-loop target stream from an Isaac rollout (fit-osc-v2.3; track a path, or an action stream with `--mode replay --actions-fp`) | `python scripts/deploy/isaac_rollout.py --mode track --path-fp deploy_paths/<stream>.npz` writes `deploy_paths/isaac/<run>/{run,tcp_path}.npz`; dry run `python scripts/deploy/run.py --backend sim --mode track --path-fp deploy_paths/isaac/<run>/tcp_path.npz`, then the same with `--backend real` |
+| Target stream from any other run.npz (rcs sim, real) | `python scripts/deploy/rollout_path.py --run-fp <run>/run.npz --out-fp deploy_paths/<name>.npz` |
 | Real vs sim on any real run | `python scripts/deploy/compare.py --log-stem deploy_logs/<run>/deploy_<...>_ep0` |
 
 `compare.py` on a v3 suite segment (`low_center_pos_x_steps_l`) in the e2erl scene: 0.88 mm / 5.8 mrad RMS, the same as the sysid's own scene.
@@ -141,7 +142,16 @@ From `~/e2erl`, env `e2erl`, each python under `systemd-run --user --scope --qui
 - Exit: no safety aborts; real vs e2erl-sim within 1.5× the suite residuals. Residuals go to the next fit.
 
 ### Stage 2: open-loop policy actions
-- Policy actions precomputed on recorded observations, replayed through RealEnv.
+- **Replay targets, not actions.** An action is a lead on the *measured* TCP. The arm covers about 17% of a translation lead per step and about 8% of a rotation lead, so an action stream replayed open-loop integrates the sim-vs-real per-step difference.
+  - Measured (2026-12-16): the 4 stage-1 real track runs' actions, replayed open-loop in the rcs sim, drift 65–85 mm RMS (up to 198 mm and 0.8 rad) from the real TCP. The sim reaches −5 to 11 mm above the table and a −0.019 rad joint margin.
+  - Closed-loop, the same runs agree within 1.8–2.8 mm.
+  - So `--mode replay` is not a sim-vs-real test. Open-loop streams go through `--mode track` as absolute TCP targets (`rollout_path.py`, `isaac_rollout.py`).
+  - `--mode track` sends goal = measured + clip(target − measured, 75 mm / 0.35 rad), i.e. exactly the target while unclipped. No stage-1 step clipped.
+- Checks (2026-12-16, arc+60):
+  - `rollout_path.py` on the real track runs reproduces the source paths to 7e-16.
+  - The rcs sim tracking Isaac's exported targets reproduces Isaac within 0.06 mm / 0.2 mrad.
+  - Isaac vs real on the same source path: 1.84 mm / 25.4 mrad RMS.
+- Policy actions precomputed on recorded observations, rolled out in Isaac, and sent to RealEnv as the rollout's `tcp_path`.
 - Tests the action interface end to end: delta frame and sign, TCP ↔ flange, gripper mapping, 20 Hz timing.
 - Exit: no aborts; TCP and joint paths match the rcs sim.
 

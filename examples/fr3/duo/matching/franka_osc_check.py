@@ -1,12 +1,12 @@
 """Check rcs.sim.franka_osc (the packaged OSC + fitted plant) against this folder's twin.
 
 Replays logged OSC trajectories through both:
-  twin     osc_runner.SimOSCRunnerBackend with fit_tilt.cfg_from_x(<report x>)  (how fit-osc-v2.2 was scored)
-  package  FrankaOSCArm + load_sysid(sysid/fr3_duo_osc_fit-osc-v2.2.yaml) on a plain duo scene
+  twin     osc_runner.SimOSCRunnerBackend with fit_tilt / fit_noslip.cfg_from_x(<report x>)  (how the model was scored)
+  package  FrankaOSCArm + load_sysid(sysid/fr3_duo_osc_fit-osc-<model>.yaml) on a plain duo scene
 and prints the max / RMS difference of q and the TCP between them, plus each one's error to the real log.
 They should agree to numerical precision (same math, same scene), so any gap is a porting bug.
 
-    python franka_osc_check.py [--arm right] [--n 4]
+    python franka_osc_check.py [--arm right] [--n 4] [--model v2.3]
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from metrics import REPORT_DIR
 from rcs.sim.franka_osc import ArmNames, FrankaOSCArm, load_sysid
 from sim_env import SimMatchConfig, get_sim, make_sim_env, reset_arms, arm_joint_ids
 
-YAML = HERE.parent / "sysid" / "fr3_duo_osc_fit-osc-v2.2.yaml"
+YAML = HERE.parent / "sysid" / "fr3_duo_osc_fit-osc-{model}.yaml"
 
 
 def rot_err(Ra, Rb):
@@ -87,10 +87,12 @@ def run_stack(env, arm, plant, ocfg, rows, s, e):
     return out
 
 
-def run_twin(arm, x, rows, s, e, ocfg_twin):
+def run_twin(arm, x, rows, s, e, ocfg_twin, model):
+    import fit_noslip
     import fit_tilt
     from osc_runner import SimOSCRunnerBackend
-    b = SimOSCRunnerBackend(arm, fit_tilt.cfg_from_x(arm, x), ocfg_twin)
+    cfg_from_x = {"v2.2": fit_tilt.cfg_from_x, "v2.3": fit_noslip.cfg_from_x}[model]
+    b = SimOSCRunnerBackend(arm, cfg_from_x(arm, x), ocfg_twin)
     b.reset(rows[s - 1]["q"])
     out = {}
     for i in range(s, e):
@@ -106,19 +108,20 @@ def main():
     ap.add_argument("--arm", default="right", choices=["right", "left"])
     ap.add_argument("--n", type=int, default=4, help="taper2 trajectories at the task bases (plus n//2 home pass-3 ones)")
     ap.add_argument("--stack", action="store_true", help="package through the RCS env stack (SimOSCRobot)")
+    ap.add_argument("--model", default="v2.3", choices=["v2.2", "v2.3"])
     a = ap.parse_args()
     import fit_osc
 
     rep = json.loads((REPORT_DIR / f"fit_tilt_{a.arm}.json").read_text())
     t = rep["items"]["test"]
     sel = t["task_taper"][: a.n] + t["home_pass3"][: max(1, a.n // 2)]
-    plant, ocfg = load_sysid(YAML, a.arm)
+    plant, ocfg = load_sysid(str(YAML).format(model=a.model), a.arm)
     env = make_sim_env(SimMatchConfig())
     get_sim(env).model.opt.timestep = plant.physics_timestep
     worst = 0.0
     for it in sel:
         rows, s, e, idx, ocfg_twin = fit_osc._segment(it["stem"], it["name"])
-        tw = run_twin(a.arm, rep["x"], rows, s, e, ocfg_twin)
+        tw = run_twin(a.arm, rep["x"], rows, s, e, ocfg_twin, a.model)
         # the log's own controller settings (home pass-3 logs are osc-20hz-v2: fixed q_ns = duo home)
         oc = replace(ocfg, kp_p=list(ocfg_twin.kp_p), kp_r=ocfg_twin.kp_r, nullspace_kp=ocfg_twin.nullspace_kp,
                      nullspace_kd=ocfg_twin.nullspace_kd, nullspace_q_mode=ocfg_twin.nullspace_q_mode,
