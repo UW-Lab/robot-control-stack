@@ -1,7 +1,7 @@
 """Held-out evaluation of a code-as-policy policy (policy_env.py) over seeds and physics / camera variants.
 
     python eval_policy.py <policy.py> runs/<run>/props.xml --inputs runs/<run>/inputs --out eval.json [-j 6]
-        [--backend isaac]   # isaac_policy_env.py, one e2erl-python process per episode (use -j 1: ~20 GB each)
+        [--backend isaac]   # isaac_policy_env.py, one xxl-python process per episode (use -j 1: ~20 GB each)
 
 Each variant changes one thing from nominal (rolling resistance 0.0005 m, camera noise 4 mm, latency 70 ms);
 the seeds (camera noise draws) are not the ones given to the policy's author. Episodes run in parallel
@@ -19,7 +19,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-E2ERL_PY = Path.home() / "miniforge3/envs/e2erl/bin/python"
+XXL_PY = Path.home() / "miniforge3/envs/xxl/bin/python"
 
 NOMINAL = {"params": {"mu_roll": 0.0005}, "cam_noise": 0.004, "cam_latency": 0.07}
 VARIANTS = (
@@ -35,7 +35,7 @@ def _one_isaac(policy, props, inputs, kw, video):
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "res.json"
         cmd = ["systemd-run", "--user", "--scope", "--quiet", "-p", "MemoryMax=20G", "-p", "MemorySwapMax=0",
-               str(E2ERL_PY), str(HERE / "isaac_policy_env.py"), policy, props, "--inputs", inputs,
+               str(XXL_PY), str(HERE / "isaac_policy_env.py"), policy, props, "--inputs", inputs,
                "--params", json.dumps(kw["params"]), "--seed", str(kw["seed"]), "--cam-noise", str(kw["cam_noise"]),
                "--cam-latency", str(kw["cam_latency"]), "--out", str(out)] + (["--video", video] if video else [])
         env = dict(os.environ, PYTHONPATH=str(Path.home() / "e2erl"), OMNI_KIT_ACCEPT_EULA="YES", MUJOCO_GL="egl")

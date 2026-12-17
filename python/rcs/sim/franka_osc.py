@@ -2,7 +2,7 @@
 
 This is the controller + plant model identified on the FR3 duo (``examples/fr3/duo/osc_sysid_plan.md``) and
 exported as ``examples/fr3/duo/sysid/fr3_duo_osc_fit-osc-v*.yaml``. It is the same math as the matching twin
-(``examples/fr3/duo/matching/osc.py`` + ``backends.py``), packaged so that other MuJoCo scenes (the e2erl rcs
+(``examples/fr3/duo/matching/osc.py`` + ``backends.py``), packaged so that other MuJoCo scenes (the xxl rcs
 backend) run the identical model; ``examples/fr3/duo/matching/franka_osc_check.py`` checks the two agree.
 
 Per arm, every 1 ms physics step:

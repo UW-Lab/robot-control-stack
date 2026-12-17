@@ -1,18 +1,18 @@
-"""Ball physics in MuJoCo vs Isaac (e2erl: Isaac Lab 3 + Newton / MuJoCo-Warp) through the same props.
+"""Ball physics in MuJoCo vs Isaac (xxl: Isaac Lab 3 + Newton / MuJoCo-Warp) through the same props.
 
     python physics_compare.py runs/<run>/props.xml --inputs runs/<run>/inputs --out physics_compare_out
 
 The props MJCF minus everything but the desk and the ball (ball_scene.xml) goes to both backends: MuJoCo
-directly, Isaac through isaac_check.convert (MJCF -> USD, as e2erl's own assets). Tests, from the ball at rest
+directly, Isaac through isaac_check.convert (MJCF -> USD, as xxl's own assets). Tests, from the ball at rest
 (settled 0.5 s): roll at 0.1 / 0.2 / 0.3 m/s toward +y (rolling without slip), and a 5 cm drop. Recorded at
 100 Hz for 4 s; metrics: roll distance and time to stop (< 2 mm/s), mean deceleration, sideways drift (x), drop
 rebound height and settle time.
 
 Variants (each runs every test):
-  mujoco_matched_world / _desk   props.xml in MuJoCo with e2erl's solver options (2.5 ms = 100 Hz x 4 substeps,
+  mujoco_matched_world / _desk   props.xml in MuJoCo with xxl's solver options (2.5 ms = 100 Hz x 4 substeps,
                                  implicitfast, elliptic cone, impratio 20); gravity world -z / normal to the desk
   mujoco_task                    as policy_env / nudge_catch_sim (1 ms, level desk), astra's friction values
-  isaac_world / isaac_desk       e2erl's Newton settings (BaseEnvCfg().sim); gravity world -z (e2erl's default)
+  isaac_world / isaac_desk       xxl's Newton settings (BaseEnvCfg().sim); gravity world -z (xxl's default)
                                  / normal to the desk
 """
 
@@ -28,10 +28,10 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-E2ERL = Path.home() / "e2erl"
-E2ERL_PY = Path.home() / "miniforge3/envs/e2erl/bin/python"
+XXL = Path.home() / "e2erl"
+XXL_PY = Path.home() / "miniforge3/envs/xxl/bin/python"
 RCS_PY = Path.home() / "miniforge3/envs/rcs/bin/python"
-E2ERL_FROM_RCS = np.array([0.0369, 0.0, 1.1028 - 0.342])
+XXL_FROM_RCS = np.array([0.0369, 0.0, 1.1028 - 0.342])
 BALL = "baseball"
 KEEP = ("worktop", BALL)
 TESTS = [("roll_0.1", 0.1), ("roll_0.2", 0.2), ("roll_0.3", 0.3), ("drop_5cm", None)]
@@ -127,15 +127,15 @@ def run_isaac(props_usd: Path, inputs: Path, variant: str, out_json: Path) -> No
     from isaaclab.assets import AssetBaseCfg, RigidObjectCfg
     from isaaclab.scene import InteractiveScene, InteractiveSceneCfg
     from isaaclab.utils import configclass
-    sys.path.insert(0, str(E2ERL))
-    from e2erl.envs.isaac.task.base_env_cfg import BaseEnvCfg
+    sys.path.insert(0, str(XXL))
+    from xxl.envs.isaac.task.base_env_cfg import BaseEnvCfg
 
     n = desk_normal(inputs)
 
     @configclass
     class SceneCfg(InteractiveSceneCfg):
         props = AssetBaseCfg(prim_path="{ENV_REGEX_NS}/Props", spawn=sim_utils.UsdFileCfg(usd_path=str(props_usd)),
-                             init_state=AssetBaseCfg.InitialStateCfg(pos=tuple(E2ERL_FROM_RCS.tolist())))
+                             init_state=AssetBaseCfg.InitialStateCfg(pos=tuple(XXL_FROM_RCS.tolist())))
         ball = RigidObjectCfg(prim_path="{ENV_REGEX_NS}/Props/Geometry/" + BALL, spawn=None)
 
     sim_cfg = BaseEnvCfg().sim
@@ -159,7 +159,7 @@ def run_isaac(props_usd: Path, inputs: Path, variant: str, out_json: Path) -> No
             sim.step(render=False)
             scene.update(dt)
         p = T(ball.data.root_link_pose_w).clone()
-        rest = (p[0, :3].cpu().numpy() - E2ERL_FROM_RCS)
+        rest = (p[0, :3].cpu().numpy() - XXL_FROM_RCS)
         if v is None:
             p[0, 2] += 0.05
             ball.write_root_pose_to_sim_index(root_pose=p)
@@ -170,7 +170,7 @@ def run_isaac(props_usd: Path, inputs: Path, variant: str, out_json: Path) -> No
         scene.write_data_to_sim()
         tr = []
         for k in range(int(RECORD_S / dt)):
-            pw = T(ball.data.root_link_pose_w)[0, :3].cpu().numpy() - E2ERL_FROM_RCS
+            pw = T(ball.data.root_link_pose_w)[0, :3].cpu().numpy() - XXL_FROM_RCS
             vw = T(ball.data.root_com_lin_vel_w)[0].cpu().numpy()
             tr.append([k * dt, *pw, *vw])
             sim.step(render=False)
@@ -239,13 +239,13 @@ def main():
                 print(f"  {var:22s} {r[name]}")
     else:  # all
         ball_scene(a.props.resolve(), out)
-        envs = {"e2erl": dict(os.environ, PYTHONPATH=str(E2ERL), OMNI_KIT_ACCEPT_EULA="YES"), "rcs": dict(os.environ, MUJOCO_GL="egl")}
-        subprocess.run([str(E2ERL_PY), str(HERE / "isaac_check.py"), str(out / "ball_scene.xml"), "--inputs", str(inputs),
-                        "--out", str(out / "isaac_usd"), "--step", "convert"], check=True, env=envs["e2erl"])
+        envs = {"xxl": dict(os.environ, PYTHONPATH=str(XXL), OMNI_KIT_ACCEPT_EULA="YES"), "rcs": dict(os.environ, MUJOCO_GL="egl")}
+        subprocess.run([str(XXL_PY), str(HERE / "isaac_check.py"), str(out / "ball_scene.xml"), "--inputs", str(inputs),
+                        "--out", str(out / "isaac_usd"), "--step", "convert"], check=True, env=envs["xxl"])
         for step in ("mujoco_matched_world", "mujoco_matched_desk", "mujoco_task"):
             subprocess.run([str(RCS_PY), me, str(a.props), "--inputs", str(inputs), "--out", str(out), "--step", step], check=True, env=envs["rcs"])
         for step in ("isaac_world", "isaac_desk"):
-            subprocess.run([str(E2ERL_PY), me, str(a.props), "--inputs", str(inputs), "--out", str(out), "--step", step], check=True, env=envs["e2erl"])
+            subprocess.run([str(XXL_PY), me, str(a.props), "--inputs", str(inputs), "--out", str(out), "--step", step], check=True, env=envs["xxl"])
         subprocess.run([str(RCS_PY), me, str(a.props), "--inputs", str(inputs), "--out", str(out), "--step", "report"], check=True)
 
 

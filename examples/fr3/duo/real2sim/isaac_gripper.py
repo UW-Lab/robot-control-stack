@@ -1,19 +1,19 @@
-"""The real Robotiq 2F-85's timing on e2erl's Isaac (Newton) gripper.
+"""The real Robotiq 2F-85's timing on xxl's Isaac (Newton) gripper.
 
-e2erl drives gripper{side}_left_driver_joint with an implicit PD (kp 17, kd 5, 60 N m) and sets the close
+xxl drives gripper{side}_left_driver_joint with an implicit PD (kp 17, kd 5, 60 N m) and sets the close
 target in one step, so its pads move ~30 ms sooner and reach a 70 mm ball ~40 ms sooner than the real gripper.
 IsaacRobotiqProfile puts the same motion model as the MuJoCo side (task_scene.RobotiqProfile: dead time, then
 a velocity / acceleration limited ramp of the pad gap, measured on the real gripper at speed 150) in front of
 that PD: the ramp's gap is mapped to a driver angle via a table measured in Isaac, with the ramp's velocity as
-the velocity target. e2erl's code is not changed.
+the velocity target. xxl's code is not changed.
 
-    # e2erl python, PYTHONPATH=~/e2erl, OMNI_KIT_ACCEPT_EULA=YES
+    # xxl python, PYTHONPATH=~/xxl, OMNI_KIT_ACCEPT_EULA=YES
     python isaac_gripper.py --step table   # driver angle -> pad gap, free space -> isaac_gripper_table.json
     python isaac_gripper.py --step fit     # real close / open commands, free space, vs the measured traces
     # rcs python
     python isaac_gripper.py --step mujoco_fit   # the same scoring of the MuJoCo gripper (task_scene)
 
-    prof = IsaacRobotiqProfile(robot, "right", dt, close_angle)   # after sim.reset(); close_angle: e2erl's
+    prof = IsaacRobotiqProfile(robot, "right", dt, close_angle)   # after sim.reset(); close_angle: xxl's
     prof.command(None) / prof.command(70.0) / prof.command("open")
     ... every env step, before scene.write_data_to_sim(): prof.apply()
 
@@ -39,8 +39,8 @@ A = {"close": 4100.0, "open": 3000.0}  # mm/s^2
 OPEN_GAP_MM = 85.0
 PAD_BOX_IN_PAD_BODY = np.array([0.04326, 0.0, 0.12937])  # mean of pad1/pad2 in the pad body frame (RCS MJCF)
 PAD_THICKNESS = 0.004  # both pads' half widths (2 mm each)
-DRIVER_RANGE = (0.0, 0.8247423)  # e2erl ROBOTIQ_2F85_COMMAND_JOINT_POS_RANGE (open, ctrl 255)
-# velocity-target gain: the driver's kd x (gain - 1) x v supplies the passive linkage drives' damping (e2erl
+DRIVER_RANGE = (0.0, 0.8247423)  # xxl ROBOTIQ_2F85_COMMAND_JOINT_POS_RANGE (open, ctrl 255)
+# velocity-target gain: the driver's kd x (gain - 1) x v supplies the passive linkage drives' damping (xxl
 # gripper_passive, 0.5 on five joints), which otherwise holds the driver to ~1.2 rad/s. Fitted by --step fit
 # (gains 1-3 x position leads 0-0.1 s; no lead fits best): pad-gap RMS 1.37 mm closing, 1.64 mm opening
 VEL_GAIN = {"close": 1.4, "open": 1.5}
@@ -117,7 +117,7 @@ class IsaacRobotiqProfile:
         """Set the driver's position + velocity target for the end of the coming step."""
         self.t += self.dt
         r, v = self.ramp.advance(self.t)
-        # the closed end is e2erl's own close target, so the final squeeze (grip torque) is unchanged
+        # the closed end is xxl's own close target, so the final squeeze (grip torque) is unchanged
         a = min(gap_to_angle(r, self.ang, self.gap), self.close_angle)
         da = 0.0 if a >= self.close_angle else gap_to_angle(r + 0.5, self.ang, self.gap) - gap_to_angle(r - 0.5, self.ang, self.gap)
         dev = self._t(self.robot.data.joint_pos).device
@@ -136,8 +136,8 @@ def _isaac(arm: str):
     from isaaclab.scene import InteractiveScene, InteractiveSceneCfg
     from isaaclab.utils import configclass
     from scipy.spatial.transform import Rotation
-    from e2erl.envs.isaac.robot.fr3_duo import FR3_DUO_ARTICULATION
-    from e2erl.envs.isaac.task.base_env_cfg import BaseEnvCfg
+    from xxl.envs.isaac.robot.fr3_duo import FR3_DUO_ARTICULATION
+    from xxl.envs.isaac.task.base_env_cfg import BaseEnvCfg
 
     @configclass
     class SceneCfg(InteractiveSceneCfg):
@@ -197,28 +197,28 @@ def isaac_table():
 
 
 def _run_isaac_traces(ctx, profiled: bool, vel_gain: dict | None = None) -> dict:
-    """Close from open and open from closed, 1.2 s each, pad gap every step. profiled=False: e2erl's own
+    """Close from open and open from closed, 1.2 s each, pad gap every step. profiled=False: xxl's own
     one-step targets (close 0.785 rad, open 0)."""
     import torch
 
-    from grasp_compare import E2ERL_CLOSE
+    from grasp_compare import XXL_CLOSE
 
     robot, dt, gap_mm, step = ctx
     jid = [robot.joint_names.index(f"gripper{FIT_ARM}_left_driver_joint")]
     dev = robot.data.joint_pos.torch.device if hasattr(robot.data.joint_pos, "torch") else robot.data.joint_pos.device
     res = {}
-    for move, start, goal in (("close", 0.0, None), ("open", E2ERL_CLOSE, "open")):
+    for move, start, goal in (("close", 0.0, None), ("open", XXL_CLOSE, "open")):
         robot.set_joint_position_target_index(target=torch.tensor([[start]], dtype=torch.float32, device=dev), joint_ids=jid)
         robot.set_joint_velocity_target_index(target=torch.zeros(1, 1, device=dev), joint_ids=jid)
         for _ in range(100):
             step()
-        prof = IsaacRobotiqProfile(robot, FIT_ARM, dt, close_angle=E2ERL_CLOSE,
+        prof = IsaacRobotiqProfile(robot, FIT_ARM, dt, close_angle=XXL_CLOSE,
                                     vel_gain=vel_gain) if profiled else None
         if prof:
             prof.command(goal)
         else:
             robot.set_joint_position_target_index(
-                target=torch.tensor([[E2ERL_CLOSE if goal is None else 0.0]], dtype=torch.float32, device=dev), joint_ids=jid)
+                target=torch.tensor([[XXL_CLOSE if goal is None else 0.0]], dtype=torch.float32, device=dev), joint_ids=jid)
         tr = [(0.0, gap_mm())]
         for k in range(120):
             if prof:
@@ -252,7 +252,7 @@ def score(sim: dict, label: str, until_real_stop: bool = True) -> dict:
         for rep in real[f"{move}_150"]:
             r = np.array(rep)
             r = r[r[:, 0] <= s[-1, 0]]
-            if until_real_stop:  # the motion only: e2erl's close target stops ~4.5 mm, the real one ~1 mm
+            if until_real_stop:  # the motion only: xxl's close target stops ~4.5 mm, the real one ~1 mm
                 end = r[-1, 1]
                 r = r[: int(np.nonzero(np.abs(r[:, 1] - end) > 1.0)[0][-1]) + 2]
             errs.append(np.interp(r[:, 0], s[:, 0], s[:, 1]) - r[:, 1])
@@ -272,7 +272,7 @@ def score(sim: dict, label: str, until_real_stop: bool = True) -> dict:
 def isaac_fit():
     OUT.mkdir(parents=True, exist_ok=True)
     app, *ctx = _isaac(FIT_ARM)
-    sims = {"isaac_e2erl_one_step": _run_isaac_traces(ctx, profiled=False)}
+    sims = {"isaac_xxl_one_step": _run_isaac_traces(ctx, profiled=False)}
     for g in SWEEP:
         sims[f"isaac_robotiq_vgain_{g['close']:.2f}_{g['open']:.2f}"] = _run_isaac_traces(ctx, True, vel_gain=g)
     rep = {k: score(v, k, until_real_stop=True) for k, v in sims.items()}

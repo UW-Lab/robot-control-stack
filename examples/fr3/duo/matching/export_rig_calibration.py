@@ -1,16 +1,16 @@
-"""Export the rig calibration (calib.py, calib_cam.py) for the e2erl FR3 duo assets.
+"""Export the rig calibration (calib.py, calib_cam.py) for the xxl FR3 duo assets.
 
-e2erl's world frame is RCS's duo shared frame shifted by (0.0369, 0, 1.1028) m (checked against the CAD bases of
-e2erl's fr3_duo_robot.xml). Writes, in that frame:
+xxl's world frame is RCS's duo shared frame shifted by (0.0369, 0, 1.1028) m (checked against the CAD bases of
+xxl's fr3_duo_robot.xml). Writes, in that frame:
 
   robot_bases   robotright_base pos / quat (wxyz): the calibrated mount (duo_config.CALIBRATED_ROBOT_TO_SHARED_BASE);
                 the left base is the reference and keeps its CAD pose
   table         the touched table plane (point + normal) from each arm, and their mean
   cameras       wrist D405 extrinsics (hand-eye, calib_cam.py) as T_flange_cam (OpenCV camera axes) and as a
                 MuJoCo camera pose in the link7 frame (pos, quat wxyz), with the factory intrinsics; keyed by
-                e2erl's camera names (gripper_rgb = right wrist, overview_rgb = left wrist)
+                xxl's camera names (gripper_rgb = right wrist, overview_rgb = left wrist)
 
-    python export_rig_calibration.py --out ~/e2erl/e2erl/envs/isaac/robot/fr3_duo_rig_calibration.json
+    python export_rig_calibration.py --out ~/e2erl/xxl/envs/isaac/robot/fr3_duo_rig_calibration.json
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-E2ERL_FROM_SHARED = np.array([0.0369, 0.0, 1.1028])  # e2erl world = shared + this
+XXL_FROM_SHARED = np.array([0.0369, 0.0, 1.1028])  # xxl world = shared + this
 RCS_SIM_FROM_SHARED = np.array([0.0, 0.0, 0.342])  # RCS EmptyWorldFR3Duo world = shared + this (calib.json "world")
 FLANGE_Z = 0.107
 CV_TO_MJ = np.diag([1.0, -1.0, -1.0])  # OpenCV camera axes (z forward, y down) -> MuJoCo camera (looks along -z, y up)
@@ -50,7 +50,7 @@ def mj_camera(T_flange_cam):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--check", type=Path, help="e2erl fr3_duo_calibration.json: verify the camera convention on it")
+    ap.add_argument("--check", type=Path, help="xxl fr3_duo_calibration.json: verify the camera convention on it")
     a = ap.parse_args()
     from duo_config import CALIBRATED_ROBOT_TO_SHARED_BASE
 
@@ -70,15 +70,15 @@ def main():
         "created": datetime.datetime.now().isoformat(timespec="seconds"),
         "source": "UW-Lab/robot-control-stack controller-matching, examples/fr3/duo/matching/export_rig_calibration.py "
                   "(calib.py touch calibration, calib_cam.py hand-eye, 2026-12-16)",
-        "frame": "e2erl world = RCS duo shared frame + (0.0369, 0, 1.1028) m",
+        "frame": "xxl world = RCS duo shared frame + (0.0369, 0, 1.1028) m",
         "robot_bases": {
-            "robotright_base": {"pos": (Tr[:3, 3] + E2ERL_FROM_SHARED).tolist(), "quat": quat_wxyz(Tr[:3, :3]).tolist(),
+            "robotright_base": {"pos": (Tr[:3, 3] + XXL_FROM_SHARED).tolist(), "quat": quat_wxyz(Tr[:3, :3]).tolist(),
                                 "note": "calibrated: 17.0 / 2.9 / 5.8 mm and 1.41 deg from CAD; robotleft_base is the "
                                         "reference (CAD). Desk mounting still CAD."}},
         "table": {},
         "cameras": {},
     }
-    shift = E2ERL_FROM_SHARED - RCS_SIM_FROM_SHARED
+    shift = XXL_FROM_SHARED - RCS_SIM_FROM_SHARED
     pts, nrm = [], []
     for side in ("right", "left"):
         t = calib[f"table_from_{side}"]

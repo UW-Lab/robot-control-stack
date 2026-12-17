@@ -1,14 +1,14 @@
 """The code-as-policy harness (policy_env.py) on Isaac Sim: same Policy API, info, obs, actions, aborts and
-graders; e2erl's Isaac Lab 3 + Newton duo underneath. Run with the e2erl python:
+graders; xxl's Isaac Lab 3 + Newton duo underneath. Run with the xxl python:
 
     OMNI_KIT_ACCEPT_EULA=YES PYTHONPATH=~/e2erl python isaac_policy_env.py <policy.py> runs/<run>/props.xml \\
         --inputs runs/<run>/inputs [--seed 0] [--mu-roll 0.0005] [--video out.mp4] [--out result.json]
 
 What runs where:
-  Isaac (physics, 5 ms steps x 2 MJWarp substeps, e2erl's OSC rate): both arms on e2erl's FrankaOSCAction (the
+  Isaac (physics, 5 ms steps x 2 MJWarp substeps, xxl's OSC rate): both arms on xxl's FrankaOSCAction (the
     RCS OSC + fitted joint plant, sysid as policy_env), each given the policy's absolute TCP goal the way RCS's
-    set_target does (interpolated from the current pose over 50 ms); the grippers on e2erl's driver PD behind
-    the real Robotiq's timing (isaac_gripper.IsaacRobotiqProfile; e2erl's close target, so e2erl's grip); the
+    set_target does (interpolated from the current pose over 50 ms); the grippers on xxl's driver PD behind
+    the real Robotiq's timing (isaac_gripper.IsaacRobotiqProfile; xxl's close target, so xxl's grip); the
     props (MJCF -> USD with the episode's ball variant applied, isaac_check.convert); gravity normal to the desk
     (policy_env's level_desk). The head RGB-D is Isaac's RTX camera with policy_env's K and pose; robot_depth is
     the depth on the robot's own pixels (instance segmentation; MuJoCo renders the robot alone instead, which
@@ -36,9 +36,9 @@ from types import SimpleNamespace
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-E2ERL = Path.home() / "e2erl"
-E2ERL_FROM_RCS = np.array([0.0369, 0.0, 1.1028 - 0.342])  # e2erl world = RCS sim world + this
-PHYSICS_DT = 1 / 200  # e2erl RotateEnvOSCCfg: the OSC torque is held over one physics step; 10 ms breaks it
+XXL = Path.home() / "e2erl"
+XXL_FROM_RCS = np.array([0.0369, 0.0, 1.1028 - 0.342])  # xxl world = RCS sim world + this
+PHYSICS_DT = 1 / 200  # xxl RotateEnvOSCCfg: the OSC torque is held over one physics step; 10 ms breaks it
 NUM_SUBSTEPS = 2
 
 
@@ -104,7 +104,7 @@ def _quat_wxyz(R):
 
 class IsaacDuoPolicyEnv:
     def __init__(self, props, inputs, ball="baseball", params=None, seed=0, cam_noise=0.004, cam_latency=0.07,
-                 video: Path | None = None, pads: str = "e2erl", cache: Path | None = None):
+                 video: Path | None = None, pads: str = "xxl", cache: Path | None = None):
         launch()
         import isaaclab.sim as sim_utils
         import torch
@@ -116,13 +116,13 @@ class IsaacDuoPolicyEnv:
         from isaaclab_physx.renderers import IsaacRtxRendererCfg
         from pxr import Gf, Sdf, Usd, UsdGeom
 
-        sys.path.insert(0, str(E2ERL))
-        from e2erl.envs.isaac.controller.franka_osc import FrankaOSCActionCfg
-        from e2erl.envs.isaac.robot.fr3_duo import (FR3_DUO_ARTICULATION, FR3_DUO_ASSET_DIR,
+        sys.path.insert(0, str(XXL))
+        from xxl.envs.isaac.controller.franka_osc import FrankaOSCActionCfg
+        from xxl.envs.isaac.robot.fr3_duo import (FR3_DUO_ARTICULATION, FR3_DUO_ASSET_DIR,
                                                      FR3_DUO_RIG_CALIBRATION, GRIPPER_CLOSE_WIDTH,
                                                      ROBOTIQ_2F85_COMMAND_JOINT_POS_RANGE)
-        from e2erl.envs.isaac.scene.fr3_duo import FR3DuoSceneryCfg
-        from e2erl.envs.isaac.task.base_env_cfg import BaseEnvCfg
+        from xxl.envs.isaac.scene.fr3_duo import FR3DuoSceneryCfg
+        from xxl.envs.isaac.task.base_env_cfg import BaseEnvCfg
 
         import policy_env as E
 
@@ -142,7 +142,7 @@ class IsaacDuoPolicyEnv:
         meta = json.loads((inputs / "meta.json").read_text())
         self.meta = meta
 
-        # calibrated right base: USD override layer over e2erl's robot (as isaac_check / grasp_compare)
+        # calibrated right base: USD override layer over xxl's robot (as isaac_check / grasp_compare)
         work = cache / "robot"
         work.mkdir(parents=True, exist_ok=True)
         src_usd = FR3_DUO_ASSET_DIR / "robot/fr3_duo_robot.usdc"
@@ -180,7 +180,7 @@ class IsaacDuoPolicyEnv:
             update_period=0, update_latest_camera_pose=True,
             spawn=sim_utils.PinholeCameraCfg.from_intrinsic_matrix(K.reshape(-1).tolist(), E.CAM_W, E.CAM_H,
                                                                    clipping_range=(0.01, 10.0)),
-            offset=CameraCfg.OffsetCfg(pos=tuple((Tc[:3, 3] + E2ERL_FROM_RCS).tolist()), rot=(qx, qy, qz, qw),
+            offset=CameraCfg.OffsetCfg(pos=tuple((Tc[:3, 3] + XXL_FROM_RCS).tolist()), rot=(qx, qy, qz, qw),
                                        convention="ros"))
         free = [self.k.model.body(b).name for b in range(self.k.model.nbody)
                 if self.k.model.body(b).name.startswith("props_") and self.k.model.body_jntnum[b] > 0
@@ -193,7 +193,7 @@ class IsaacDuoPolicyEnv:
             scenery = AssetBaseCfg(prim_path="{ENV_REGEX_NS}/Scenery",
                                    spawn=FR3DuoSceneryCfg(usd_path=str(FR3_DUO_ASSET_DIR / "scene/fr3_duo_scene.usdc")))
             props = AssetBaseCfg(prim_path="{ENV_REGEX_NS}/Props", spawn=sim_utils.UsdFileCfg(usd_path=str(usd)),
-                                 init_state=AssetBaseCfg.InitialStateCfg(pos=tuple(E2ERL_FROM_RCS.tolist())))
+                                 init_state=AssetBaseCfg.InitialStateCfg(pos=tuple(XXL_FROM_RCS.tolist())))
             light = AssetBaseCfg(prim_path="/World/Light",
                                  spawn=sim_utils.DomeLightCfg(color=(1.0, 1.0, 1.0), intensity=2000.0))
             cam_head = cam
@@ -208,7 +208,7 @@ class IsaacDuoPolicyEnv:
                 update_period=0, update_latest_camera_pose=True,
                 spawn=sim_utils.PinholeCameraCfg.from_intrinsic_matrix([f, 0, sw / 2, 0, f, sh / 2, 0, 0, 1], sw, sh,
                                                                        clipping_range=(0.01, 10.0)),
-                offset=CameraCfg.OffsetCfg(pos=tuple((Ts[:3, 3] + E2ERL_FROM_RCS).tolist()),
+                offset=CameraCfg.OffsetCfg(pos=tuple((Ts[:3, 3] + XXL_FROM_RCS).tolist()),
                                            rot=(sqx, sqy, sqz, sqw), convention="ros"))
         for n in free:
             setattr(SceneCfg, n, RigidObjectCfg(prim_path=f"{{ENV_REGEX_NS}}/Props/Geometry/{n.removeprefix('props_')}",
@@ -234,7 +234,7 @@ class IsaacDuoPolicyEnv:
             if p:
                 UsdGeom.Imageable(p).MakeInvisible()
 
-        # e2erl's OSC on both arms, driven through a minimal stand-in for its manager env
+        # xxl's OSC on both arms, driven through a minimal stand-in for its manager env
         self.shim = SimpleNamespace(scene=self.scene, num_envs=1, device=str(self.dev), physics_dt=self.dt,
                                     cfg=SimpleNamespace(sim=sim_cfg, normalize_action_space=False,
                                                         robot=SimpleNamespace(ee_tip_offset=(0.0, 0.0, 0.107))),
@@ -273,7 +273,7 @@ class IsaacDuoPolicyEnv:
 
         T = np.eye(4)
         T[:3, :3] = Rotation.from_quat(p[3:7]).as_matrix()
-        T[:3, 3] = p[:3] - E2ERL_FROM_RCS
+        T[:3, 3] = p[:3] - XXL_FROM_RCS
         return T
 
     # ------------------------------------------------------------ mirror
@@ -292,7 +292,7 @@ class IsaacDuoPolicyEnv:
             vel = self._t(o.data.root_com_vel_w)[0].cpu().numpy().astype(float)
             j = m.body_jntadr[m.body(n).id]
             qa, va = m.jnt_qposadr[j], m.jnt_dofadr[j]
-            d.qpos[qa:qa + 3] = pose[:3] - E2ERL_FROM_RCS
+            d.qpos[qa:qa + 3] = pose[:3] - XXL_FROM_RCS
             x, y, z, w = pose[3:7]
             d.qpos[qa + 3:qa + 7] = [w, x, y, z]
             R = Rotation.from_quat(pose[3:7]).as_matrix()
@@ -370,7 +370,7 @@ class IsaacDuoPolicyEnv:
 
     def _set_osc_goal(self, arm, T_world_tcp):
         """RCS FrankaOSCArm.set_target: the interpolator runs from the previous goal (the current pose right after
-        reset) to the new goal over 1 / policy_rate, as rcs PoseInterp and e2erl's process_actions."""
+        reset) to the new goal over 1 / policy_rate, as rcs PoseInterp and xxl's process_actions."""
         import isaaclab.utils.math as math_utils
 
         torch = self.torch
@@ -523,7 +523,7 @@ class IsaacDuoPolicyEnv:
 
 
 def run_episode(policy_path, props, inputs, task="nudge_catch", ball="baseball", params=None, seed=0, cam_noise=0.004,
-                cam_latency=0.07, video=None, pads="e2erl", trace=False, captions=None):
+                cam_latency=0.07, video=None, pads="xxl", trace=False, captions=None):
     import policy_env as E
 
     spec = importlib.util.spec_from_file_location("policy_mod", policy_path)
@@ -576,7 +576,7 @@ def main():
     ap.add_argument("--params", type=json.loads, help="ball / surface variant dict (overrides --mu-roll)")
     ap.add_argument("--cam-noise", type=float, default=0.004)
     ap.add_argument("--cam-latency", type=float, default=0.07)
-    ap.add_argument("--pads", choices=["e2erl", "ours"], default="e2erl")
+    ap.add_argument("--pads", choices=["xxl", "ours"], default="xxl")
     ap.add_argument("--video", type=Path)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--trace", action="store_true", help="include the per-step ball trace in the result")

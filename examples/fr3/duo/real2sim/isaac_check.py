@@ -1,20 +1,20 @@
-"""Check a props MJCF in Isaac Sim (e2erl's FR3 duo: Isaac Lab 3, Newton physics, RTX rendering) against the real
+"""Check a props MJCF in Isaac Sim (xxl's FR3 duo: Isaac Lab 3, Newton physics, RTX rendering) against the real
 observation, with the same view metrics as check.py (MuJoCo).
 
     python isaac_check.py props.xml --inputs inputs/<stamp> --out isaac_check_out
 
 runs three steps, each in its own interpreter:
-  convert  (e2erl python)       props MJCF -> USD with mujoco_usd_converter (as e2erl's duo assets were made);
+  convert  (xxl python)       props MJCF -> USD with mujoco_usd_converter (as xxl's duo assets were made);
                                 inline meshes are written out as OBJ first (the converter needs mesh files)
-  render   (e2erl python, Isaac) e2erl's duo robot + mount scenery (its own work table and props removed), the
-                                props USD in e2erl's frame, the right arm base at its calibrated pose (as RCS), the
+  render   (xxl python, Isaac) xxl's duo robot + mount scenery (its own work table and props removed), the
+                                props USD in xxl's frame, the right arm base at its calibrated pose (as RCS), the
                                 arms and grippers at the captured q; one world-fixed camera per real camera (meta
                                 intrinsics and calibrated pose) rendering RGB, depth and instance ids; also
                                 checks the flange poses against RCS's (meta T_world_flange_*)
   score    (rcs python)         check.score_view per camera, per-object depth agreement -> report.json
 
-Frames: e2erl world = RCS duo shared frame + (0.0369, 0, 1.1028) m; RCS sim world = shared + (0, 0, 0.342) m
-(matching/export_rig_calibration.py), so e2erl = RCS world + E2ERL_FROM_RCS.
+Frames: xxl world = RCS duo shared frame + (0.0369, 0, 1.1028) m; RCS sim world = shared + (0, 0, 0.342) m
+(matching/export_rig_calibration.py), so xxl = RCS world + XXL_FROM_RCS.
 """
 
 from __future__ import annotations
@@ -29,11 +29,11 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-E2ERL = Path.home() / "e2erl"
-E2ERL_PY = Path.home() / "miniforge3/envs/e2erl/bin/python"
+XXL = Path.home() / "e2erl"
+XXL_PY = Path.home() / "miniforge3/envs/xxl/bin/python"
 RCS_PY = Path.home() / "miniforge3/envs/rcs/bin/python"
-E2ERL_FROM_RCS = np.array([0.0369, 0.0, 1.1028 - 0.342])
-GRIPPER_CLOSED_JOINT = 0.8247423  # e2erl ROBOTIQ_2F85_COMMAND_JOINT_POS_RANGE[0]: driver angle at ctrl 255
+XXL_FROM_RCS = np.array([0.0369, 0.0, 1.1028 - 0.342])
+GRIPPER_CLOSED_JOINT = 0.8247423  # xxl ROBOTIQ_2F85_COMMAND_JOINT_POS_RANGE[0]: driver angle at ctrl 255
 FAR = 10.0
 
 
@@ -124,10 +124,10 @@ def render(props_usd: Path, inputs: Path, out: Path):
     from isaaclab_physx.renderers import IsaacRtxRendererCfg
     from pxr import Gf, UsdGeom
 
-    sys.path.insert(0, str(E2ERL))
-    from e2erl.envs.isaac.robot.fr3_duo import FR3_DUO_ARTICULATION, FR3_DUO_ASSET_DIR, FR3_DUO_RIG_CALIBRATION
-    from e2erl.envs.isaac.scene.fr3_duo import FR3DuoSceneryCfg
-    from e2erl.envs.isaac.task.base_env_cfg import BaseEnvCfg
+    sys.path.insert(0, str(XXL))
+    from xxl.envs.isaac.robot.fr3_duo import FR3_DUO_ARTICULATION, FR3_DUO_ASSET_DIR, FR3_DUO_RIG_CALIBRATION
+    from xxl.envs.isaac.scene.fr3_duo import FR3DuoSceneryCfg
+    from xxl.envs.isaac.task.base_env_cfg import BaseEnvCfg
 
     meta = json.loads((inputs / "meta.json").read_text())
 
@@ -148,13 +148,13 @@ def render(props_usd: Path, inputs: Path, out: Path):
             renderer_cfg=IsaacRtxRendererCfg(colorize_instance_id_segmentation=False),
             update_period=0, update_latest_camera_pose=True,
             spawn=sim_utils.PinholeCameraCfg.from_intrinsic_matrix(K, pw, ph, clipping_range=(0.01, FAR)),
-            offset=CameraCfg.OffsetCfg(pos=tuple((T[:3, 3] + E2ERL_FROM_RCS).tolist()),
+            offset=CameraCfg.OffsetCfg(pos=tuple((T[:3, 3] + XXL_FROM_RCS).tolist()),
                                        rot=(qx, qy, qz, qw), convention="ros"))
 
     crop = {}
 
     # right arm base at its calibrated pose (RCS's scene uses the same calibration): an override layer over
-    # e2erl's robot USD (the Newton model is built when the scene is created, so edit before that)
+    # xxl's robot USD (the Newton model is built when the scene is created, so edit before that)
     from pxr import Sdf, Usd
     src_usd = FR3_DUO_ASSET_DIR / "robot/fr3_duo_robot.usdc"
     rb = FR3_DUO_RIG_CALIBRATION["robot_bases"]["robotright_base"]
@@ -182,13 +182,13 @@ def render(props_usd: Path, inputs: Path, out: Path):
         scenery = AssetBaseCfg(prim_path="{ENV_REGEX_NS}/Scenery",
                                spawn=FR3DuoSceneryCfg(usd_path=str(FR3_DUO_ASSET_DIR / "scene/fr3_duo_scene.usdc")))
         props = AssetBaseCfg(prim_path="{ENV_REGEX_NS}/Props", spawn=sim_utils.UsdFileCfg(usd_path=str(props_usd)),
-                             init_state=AssetBaseCfg.InitialStateCfg(pos=tuple(E2ERL_FROM_RCS.tolist())))
+                             init_state=AssetBaseCfg.InitialStateCfg(pos=tuple(XXL_FROM_RCS.tolist())))
         light = AssetBaseCfg(prim_path="/World/Light", spawn=sim_utils.DomeLightCfg(color=(1.0, 1.0, 1.0), intensity=2000.0))
 
     cams = {n: cm for n, cm in meta["cameras"].items() if cm.get("image")}
     for n, cm in cams.items():
         setattr(SceneCfg, f"cam_{n}", cam_cfg(n, cm))
-    sim_cfg = BaseEnvCfg().sim  # e2erl's Newton / MJWarp settings
+    sim_cfg = BaseEnvCfg().sim  # xxl's Newton / MJWarp settings
     sim = sim_utils.SimulationContext(sim_cfg)
     scene = InteractiveScene(SceneCfg(num_envs=1, env_spacing=0.0))
     stage = sim_utils.get_current_stage()
@@ -221,7 +221,7 @@ def render(props_usd: Path, inputs: Path, out: Path):
     for arm in ("left", "right"):
         p = pose[0, bn.index(f"robot{arm}_fr3_link7")].cpu().numpy()  # pos, quat xyzw
         R = np.array(Gf.Matrix3d(Gf.Rotation(Gf.Quatd(float(p[6]), *map(float, p[3:6])))).GetTranspose())
-        flange = p[:3] + R @ [0, 0, 0.107] - E2ERL_FROM_RCS
+        flange = p[:3] + R @ [0, 0, 0.107] - XXL_FROM_RCS
         Tm = np.array(meta[f"T_world_flange_{arm}"])
         dR = Tm[:3, :3].T @ R
         fk[arm] = {"pos_err_mm": round(float(np.linalg.norm(flange - Tm[:3, 3])) * 1e3, 2),
@@ -298,7 +298,7 @@ def score(inputs: Path, out: Path) -> dict:
         objects[inv[o]] = {"px": int(e.size), "cameras": sorted(per_cam), **check._stats(e),
                            "per_camera_median_abs_mm": {c: round(float(np.median(np.abs(x))) * 1e3, 1)
                                                         for c, x in sorted(per_cam.items())}}
-    report = {"backend": "isaac (e2erl FR3 duo, Isaac Lab 3, Newton, RTX)", "flange_vs_rcs": side["flange_vs_rcs"],
+    report = {"backend": "isaac (xxl FR3 duo, Isaac Lab 3, Newton, RTX)", "flange_vs_rcs": side["flange_vs_rcs"],
               "views": rep, "objects": dict(sorted(objects.items(), key=lambda kv: -kv[1]["median_abs_mm"]))}
     (out / "report.json").write_text(json.dumps(report, indent=1))
     return report
@@ -324,8 +324,8 @@ def main():
         print(json.dumps({"flange_vs_rcs": r["flange_vs_rcs"], "objects": {k: v["median_abs_mm"] for k, v in r["objects"].items()},
                           "views": {c: {k: v.get(k) for k in ("depth_props", "real_surface_missing_in_sim")} for c, v in r["views"].items()}}, indent=1))
     else:
-        env = dict(os.environ, PYTHONPATH=str(E2ERL), OMNI_KIT_ACCEPT_EULA="YES")  # as e2erl's own Isaac runs
-        for step, py in (("convert", E2ERL_PY), ("render", E2ERL_PY), ("score", RCS_PY)):
+        env = dict(os.environ, PYTHONPATH=str(XXL), OMNI_KIT_ACCEPT_EULA="YES")  # as xxl's own Isaac runs
+        for step, py in (("convert", XXL_PY), ("render", XXL_PY), ("score", RCS_PY)):
             print(f"== {step}", flush=True)
             subprocess.run([str(py), me, str(props), "--inputs", str(inputs), "--out", str(out), "--step", step],
                            check=True, env=env if step != "score" else dict(os.environ, MUJOCO_GL="egl"))

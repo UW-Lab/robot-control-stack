@@ -1,4 +1,4 @@
-"""Grasp physics in MuJoCo vs Isaac (e2erl: Isaac Lab 3 + Newton) on the same desk + ball (physics_compare.py's
+"""Grasp physics in MuJoCo vs Isaac (xxl: Isaac Lab 3 + Newton) on the same desk + ball (physics_compare.py's
 ball_scene.xml and its USD): the right arm follows one precomputed joint path in both (kinematically, so the arm
 controllers cannot differ), and only the gripper and contacts react.
 
@@ -10,12 +10,12 @@ lift 10 cm -> shake +-5 cm along y at up to ~0.3 m/s -> hold 1 s. Gravity normal
 Variants:
   mujoco_ours         policy_env's physics: RCS Robotiq, pads condim 6 / solref 2 ms / rolling (task_scene),
                       the real Robotiq's timing (RobotiqProfile), 50 N
-  mujoco_e2erl_pads   the same with the gripper model's own pads (condim 3, priority 1) and e2erl's 8 ms solref
-  isaac_e2erl         e2erl's FR3 duo as shipped: pads solref 8 ms, driver-joint PD (kp 17, kd 5, 60 N m) to the
+  mujoco_xxl_pads   the same with the gripper model's own pads (condim 3, priority 1) and xxl's 8 ms solref
+  isaac_xxl         xxl's FR3 duo as shipped: pads solref 8 ms, driver-joint PD (kp 17, kd 5, 60 N m) to the
                       close target 0.785 rad in one step
   isaac_ourpads       the same with the pads at condim 6, solref 2 ms (as mujoco_ours)
-  isaac_robotiq       isaac_e2erl with the real Robotiq's timing in front of e2erl's driver PD (isaac_gripper.py)
-  isaac_e2erl_armgains  isaac_e2erl with e2erl's own (soft) arm joint gains; the others use the RCS MuJoCo arm
+  isaac_robotiq       isaac_xxl with the real Robotiq's timing in front of xxl's driver PD (isaac_gripper.py)
+  isaac_xxl_armgains  isaac_xxl with xxl's own (soft) arm joint gains; the others use the RCS MuJoCo arm
                       servo gains so both backends move the hand alike
 Both arms track the plan on their joint position drives (never teleported: that pumps energy into the grasp).
 Metrics: pad centre agreement at the grasp pose (geometry), contact time after the close command, held at the
@@ -34,10 +34,10 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-E2ERL = Path.home() / "e2erl"
-E2ERL_PY = Path.home() / "miniforge3/envs/e2erl/bin/python"
+XXL = Path.home() / "e2erl"
+XXL_PY = Path.home() / "miniforge3/envs/xxl/bin/python"
 RCS_PY = Path.home() / "miniforge3/envs/rcs/bin/python"
-E2ERL_FROM_RCS = np.array([0.0369, 0.0, 1.1028 - 0.342])
+XXL_FROM_RCS = np.array([0.0369, 0.0, 1.1028 - 0.342])
 ARM = os.environ.get("GRASP_ARM", "right")
 OTHER = "left" if ARM == "right" else "right"
 PAD_BOX_IN_PAD_BODY = np.array([0.04326, 0.0, 0.12937])  # mean of pad1/pad2 in the pad body frame (RCS 2F-85 MJCF)
@@ -45,7 +45,7 @@ GRASP_BELOW = float(os.environ.get("GRASP_BELOW", 0.003))  # as nudge_catch_sim:
 FINGER_CLEARANCE = 0.004
 CLOSE_ALONG = os.environ.get("GRASP_CLOSE_ALONG", "x")  # world axis of the closing direction
 DT = 0.01  # path sample period (= one Isaac env step: 100 Hz x 4 substeps)
-E2ERL_CLOSE = 0.8247423 + 0.0477049 * (0.0 - 0.8247423)  # e2erl BinaryJointPositionAction close target [rad]
+XXL_CLOSE = 0.8247423 + 0.0477049 * (0.0 - 0.8247423)  # xxl BinaryJointPositionAction close target [rad]
 
 
 def _minjerk(s):
@@ -162,8 +162,8 @@ def run_mujoco(scene_xml: Path, inputs: Path, out: Path, variant: str):
     from task_scene import RobotiqProfile, build
     pl = json.loads((out / "grasp_plan.json").read_text())
     meta = json.loads((inputs / "meta.json").read_text())
-    # mujoco_e2erl_pads: the gripper model's own pad contact (condim 3, priority 1: no torsion / rolling at the
-    # pads, whatever the ball has) with e2erl's 8 ms time constant
+    # mujoco_xxl_pads: the gripper model's own pad contact (condim 3, priority 1: no torsion / rolling at the
+    # pads, whatever the ball has) with xxl's 8 ms time constant
     params = {} if variant == "mujoco_ours" else {"pad_condim": 3, "pad_solref": 0.008}
     m, d, bname = build(scene_xml, meta, "baseball", params)
     pads = [g for s in ("left", "right") for g in P._pad_geoms(m, ARM, s)]
@@ -221,9 +221,9 @@ def run_isaac(props_usd: Path, inputs: Path, out: Path, variant: str):
     from isaaclab_newton.sim.schemas import MujocoCollisionCfg
     from pxr import Gf, Sdf, Usd
     from scipy.spatial.transform import Rotation
-    sys.path.insert(0, str(E2ERL))
-    from e2erl.envs.isaac.robot.fr3_duo import FR3_DUO_ARTICULATION, FR3_DUO_ASSET_DIR, FR3_DUO_RIG_CALIBRATION
-    from e2erl.envs.isaac.task.base_env_cfg import BaseEnvCfg
+    sys.path.insert(0, str(XXL))
+    from xxl.envs.isaac.robot.fr3_duo import FR3_DUO_ARTICULATION, FR3_DUO_ASSET_DIR, FR3_DUO_RIG_CALIBRATION
+    from xxl.envs.isaac.task.base_env_cfg import BaseEnvCfg
 
     pl = json.loads((out / "grasp_plan.json").read_text())
     meta = json.loads((inputs / "meta.json").read_text())
@@ -253,9 +253,9 @@ def run_isaac(props_usd: Path, inputs: Path, out: Path, variant: str):
         layer.Save()
     spawn = FR3_DUO_ARTICULATION.spawn.replace(usd_path=str(ov_path))
     actuators = dict(FR3_DUO_ARTICULATION.actuators)
-    if variant != "isaac_e2erl_armgains":
+    if variant != "isaac_xxl_armgains":
         # the RCS MuJoCo arm servos' gains (kp 4500/3500/2000, kv = kp / 10), so both backends move the hand the
-        # same way and the comparison isolates gripper + contact physics; e2erl's own arm gains are ~30x softer
+        # same way and the comparison isolates gripper + contact physics; xxl's own arm gains are ~30x softer
         actuators["arm"] = actuators["arm"].replace(
             stiffness={".*joint[1-2]": 4500.0, ".*joint[3-4]": 3500.0, ".*joint[5-7]": 2000.0},
             damping={".*joint[1-2]": 450.0, ".*joint[3-4]": 350.0, ".*joint[5-7]": 200.0})
@@ -266,7 +266,7 @@ def run_isaac(props_usd: Path, inputs: Path, out: Path, variant: str):
     class SceneCfg(InteractiveSceneCfg):
         robot = FR3_DUO_ARTICULATION.replace(prim_path="{ENV_REGEX_NS}/Robot", spawn=spawn, actuators=actuators)
         props = AssetBaseCfg(prim_path="{ENV_REGEX_NS}/Props", spawn=sim_utils.UsdFileCfg(usd_path=str(props_usd)),
-                             init_state=AssetBaseCfg.InitialStateCfg(pos=tuple(E2ERL_FROM_RCS.tolist())))
+                             init_state=AssetBaseCfg.InitialStateCfg(pos=tuple(XXL_FROM_RCS.tolist())))
         ball = RigidObjectCfg(prim_path="{ENV_REGEX_NS}/Props/Geometry/baseball", spawn=None)
 
     sim_cfg = BaseEnvCfg().sim
@@ -308,7 +308,7 @@ def run_isaac(props_usd: Path, inputs: Path, out: Path, variant: str):
     prof = None
     if variant == "isaac_robotiq":
         from isaac_gripper import IsaacRobotiqProfile
-        prof = IsaacRobotiqProfile(robot, ARM, dt, close_angle=E2ERL_CLOSE)
+        prof = IsaacRobotiqProfile(robot, ARM, dt, close_angle=XXL_CLOSE)
     rec, closed = [], False
     pc_grasp = None
     max_err = 0.0
@@ -317,21 +317,21 @@ def run_isaac(props_usd: Path, inputs: Path, out: Path, variant: str):
             if prof:
                 prof.command(None)
             else:
-                robot.set_joint_position_target_index(target=torch.tensor([[E2ERL_CLOSE]], device=dev), joint_ids=[g_driver])
+                robot.set_joint_position_target_index(target=torch.tensor([[XXL_CLOSE]], device=dev), joint_ids=[g_driver])
             closed = True
         if prof:
             prof.apply()
-        # arms on e2erl's own joint PD drives (targets only, as the MuJoCo run: teleporting the joints every
+        # arms on xxl's own joint PD drives (targets only, as the MuJoCo run: teleporting the joints every
         # step lets the contact solver move the arm and snaps it back, pumping energy into the grasp)
         for a, qa in ((ARM, q[k + 1][None]), (OTHER, ql[None])):
             robot.set_joint_position_target_index(target=qa, joint_ids=jid[a])
         scene.write_data_to_sim()
         sim.step(render=False)
         scene.update(dt)
-        bp = T(ball.data.root_link_pose_w)[0, :3].cpu().numpy() - E2ERL_FROM_RCS
+        bp = T(ball.data.root_link_pose_w)[0, :3].cpu().numpy() - XXL_FROM_RCS
         pose = T(robot.data.body_link_pose_w)[0, pad_b].cpu().numpy()
         # pad box centres: the RCS model's pad-geom offset in the pad body frame (same body frames in the USD)
-        pads = np.array([p[:3] + Rotation.from_quat(p[3:7]).apply(PAD_BOX_IN_PAD_BODY) for p in pose]) - E2ERL_FROM_RCS
+        pads = np.array([p[:3] + Rotation.from_quat(p[3:7]).apply(PAD_BOX_IN_PAD_BODY) for p in pose]) - XXL_FROM_RCS
         tau = float(T(robot.data.applied_torque)[0, g_driver]) if hasattr(robot.data, "applied_torque") else float("nan")
         rec.append([(k + 1) * DT, *bp, *pads.mean(0), tau])
         terr = float((T(robot.data.joint_pos)[0, jid[ARM]] - q[k + 1]).abs().max())
@@ -393,7 +393,7 @@ def main():
     xml = sc / "ball_scene.xml"
     usd = sorted((sc / "isaac_usd" / "usd").glob("*.usd*"))[0] if (sc / "isaac_usd" / "usd").exists() else None
     me = str(Path(__file__).resolve())
-    variants = ["mujoco_ours", "mujoco_e2erl_pads", "isaac_e2erl", "isaac_ourpads", "isaac_robotiq", "isaac_e2erl_armgains"]
+    variants = ["mujoco_ours", "mujoco_xxl_pads", "isaac_xxl", "isaac_ourpads", "isaac_robotiq", "isaac_xxl_armgains"]
     if a.step == "plan":
         plan(xml, inputs, out)
     elif a.step.startswith("mujoco"):
@@ -406,12 +406,12 @@ def main():
         for v, r in rep.items():
             print(f"{v:18s} {r}")
     else:
-        envs = {"e2erl": dict(os.environ, PYTHONPATH=str(E2ERL), OMNI_KIT_ACCEPT_EULA="YES"), "rcs": dict(os.environ, MUJOCO_GL="egl")}
+        envs = {"xxl": dict(os.environ, PYTHONPATH=str(XXL), OMNI_KIT_ACCEPT_EULA="YES"), "rcs": dict(os.environ, MUJOCO_GL="egl")}
         common = [str(a.props), "--inputs", str(inputs), "--scene", str(sc), "--out", str(out)]
-        for step in ["plan", "mujoco_ours", "mujoco_e2erl_pads"]:
+        for step in ["plan", "mujoco_ours", "mujoco_xxl_pads"]:
             subprocess.run([str(RCS_PY), me, *common, "--step", step], check=True, env=envs["rcs"])
-        for step in ["isaac_e2erl", "isaac_ourpads", "isaac_robotiq", "isaac_e2erl_armgains"]:
-            subprocess.run([str(E2ERL_PY), me, *common, "--step", step], check=True, env=envs["e2erl"])
+        for step in ["isaac_xxl", "isaac_ourpads", "isaac_robotiq", "isaac_xxl_armgains"]:
+            subprocess.run([str(XXL_PY), me, *common, "--step", step], check=True, env=envs["xxl"])
         subprocess.run([str(RCS_PY), me, *common, "--step", "report"], check=True, env=envs["rcs"])
 
 
